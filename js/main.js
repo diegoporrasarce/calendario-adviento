@@ -297,6 +297,38 @@
     return '';
   }
 
+  /* ---------- El muñeco de nieve que hizo ella el día 7, en el jardín (con la forma con que lo hizo) ---------- */
+  const MUNECO_DIA7_X = 322;                    // a la derecha de la escalera de incendios, antes de los abetos
+  const MUNECO_RECTO = [{ tipo: 'bola', r: 27, x: 0 }, { tipo: 'bola', r: 20, x: 0 }, { tipo: 'bola', r: 14, x: 0 }, { tipo: 'sombrero', r: 8, x: 0 }];
+  function munecoDia7(x0, yPies) {
+    if (Dias.estado(7) !== 'abierta') return;
+    const piezas = Dias.dato('muneco') || MUNECO_RECTO, f = 0.36;
+    const R = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+    const bolas = [];
+    let y = yPies;
+    for (const p of piezas) {                    // apila como en el juego, a escala
+      const px = x0 + p.x * f;
+      if (p.tipo === 'sombrero') {
+        const d = bolas[bolas.length - 1], hy = Math.round(d.y - d.r + 1);
+        R('#16161c', px - 3, hy - 1, 7, 1); R('#16161c', px - 2, hy - 5, 5, 4); R('#c8383f', px - 2, hy - 2, 5, 1);
+      } else {
+        const r = Math.round(p.r * f), cy = bolas.length ? bolas[bolas.length - 1].y - bolas[bolas.length - 1].r - r + 2 : y - r;
+        ctx.fillStyle = '#c3d1e8'; Sprites.disco(ctx, Math.round(px), Math.round(cy), r);
+        ctx.fillStyle = '#f4f8ff'; Sprites.disco(ctx, Math.round(px) - 1, Math.round(cy) - 1, r - 1);
+        bolas.push({ x: px, y: cy, r });
+      }
+    }
+    const [base, cuerpo, cabeza] = bolas;
+    if (cabeza) { R('#16161c', cabeza.x - 2, cabeza.y - 1, 1, 1); R('#16161c', cabeza.x + 1, cabeza.y - 1, 1, 1); R('#f08a2c', cabeza.x, cabeza.y + 1, 3, 1); }
+    if (cuerpo) {
+      R('#c8383f', cuerpo.x - 4, cuerpo.y - cuerpo.r + 1, 9, 1); R('#c8383f', cuerpo.x + 2, cuerpo.y - cuerpo.r + 2, 1, 3);
+      R('#16161c', cuerpo.x, cuerpo.y - 1, 1, 1); R('#16161c', cuerpo.x, cuerpo.y + 2, 1, 1);
+      R('#5c3414', cuerpo.x - cuerpo.r - 5, cuerpo.y - 2, 6, 1); R('#5c3414', cuerpo.x - cuerpo.r - 5, cuerpo.y - 4, 1, 2);
+      R('#5c3414', cuerpo.x + cuerpo.r, cuerpo.y - 2, 6, 1); R('#5c3414', cuerpo.x + cuerpo.r + 5, cuerpo.y - 4, 1, 2);
+    }
+    if (base) R('#16161c', base.x, base.y - 3, 1, 1);
+  }
+
   /* ---------- Dibujo ---------- */
   const textoHud = { info: null, pista: null };
   function dibujar() {
@@ -306,6 +338,7 @@
     Edificio.dibujarEdificio(ctx, cam, W, H, ox);
     ctx.save();
     ctx.translate(ox, 0);                       // a partir de aquí, coordenadas de la escena 320x240
+    munecoDia7(MUNECO_DIA7_X, sueloY(0) - cam + 8);
     const techo = CIELO - cam;
     if (techo > -40 && techo < H + 30) {
       Sprites.humo(ctx, Edificio.CHIMENEA_X, techo - 18, t);

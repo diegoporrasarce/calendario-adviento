@@ -43,6 +43,14 @@ const Dias = (() => {
   function guardarProgreso() {
     try { localStorage.setItem(CLAVE, JSON.stringify([...abiertas])); } catch (e) { /* sin almacenamiento */ }
   }
+  // Recuerdos de los minijuegos que se ven luego en el edificio (p. ej., el muñeco del día 7)
+  function guardarDato(nombre, valor) {
+    try { localStorage.setItem(CLAVE + '.' + nombre, JSON.stringify(valor)); } catch (e) { /* sin almacenamiento */ }
+  }
+  function dato(nombre) {
+    try { const v = localStorage.getItem(CLAVE + '.' + nombre); return v ? JSON.parse(v) : null; } catch (e) { return null; }
+  }
+
   function marcarAbierta(n) {
     if (!abiertas.has(n)) { abiertas.add(n); guardarProgreso(); }
   }
@@ -327,6 +335,6 @@ const Dias = (() => {
 
   return {
     TOTAL, debug, diaActual, cargar, estado, info, abrirPuerta, cerrarModal,
-    hayModal: () => modalAbierto, hayDialogo: () => !!dialogo, avanzarDialogo, hablarMuneco, munecoVisto
+    hayModal: () => modalAbierto, hayDialogo: () => !!dialogo, avanzarDialogo, hablarMuneco, munecoVisto, guardarDato, dato
   };
 })();

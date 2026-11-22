@@ -155,7 +155,7 @@ window.JUEGOS['dia20-sopa'] = {
 
     return Comun.crearJuego(contenedor, alTerminar, {
       titulo: 'SOPA DE LETRAS',
-      instruccion: 'EN LA SOPA SE ESCONDEN 6 PALABRAS DE NUESTRA HISTORIA. ARRASTRA DE LA PRIMERA A LA ULTIMA LETRA (EN CUALQUIER DIRECCION) O USA FLECHAS Y ESPACIO.',
+      instruccion: 'EN LA SOPA SE ESCONDEN 6 PALABRAS NAVIDEÑAS. ARRASTRA DE LA PRIMERA A LA ULTIMA LETRA (EN CUALQUIER DIRECCION) O USA FLECHAS Y ESPACIO.',
       sinDerrota: true,
       pantallaCompleta: true,
       musica: 'sopa',

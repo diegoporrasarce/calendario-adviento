@@ -94,7 +94,11 @@ window.JUEGOS['dia07-muneco'] = {
         Sonido.efecto(bien ? 'pareja' : 'escalera');
         if (de) decir(bien ? '¡PERFECTO!' : '¡UF, POR POCO!', bien ? C.oroClaro : C.lila);
         pieza++; y = null; fase = Math.random() * 6;
-        if (pieza >= PIEZAS.length) { terminado = 0.001; decir('¡QUE MUÑECO MAS BONITO!', C.oroClaro); }
+        if (pieza >= PIEZAS.length) {
+          terminado = 0.001; decir('¡QUE MUÑECO MAS BONITO!', C.oroClaro);
+          // se guarda tal cual ha quedado (desvío de cada pieza) para ponerlo luego en el jardín del edificio
+          Dias.guardarDato('muneco', monton.map((q) => ({ tipo: q.tipo, r: q.r, x: Math.round(q.x * 10) / 10 })));
+        }
       } else {
         rodando = { r: p.r, x, y, vy: 0, dir: Math.sign(desvio) || 1, t: 0, tipo: p.tipo };
         y = null;
