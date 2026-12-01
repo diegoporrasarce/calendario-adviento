@@ -155,6 +155,7 @@ window.JUEGOS['dia15-fachada'] = {
 
     return Comun.crearJuego(contenedor, alTerminar, {
       titulo: 'PINTA LA FACHADA',
+      flechas: ['arriba', 'izquierda', 'derecha', 'abajo'],
       instruccion: 'MUEVE EL ANDAMIO CON LAS FLECHAS (O TOCA DONDE QUIERAS PINTAR) Y PASA EL RODILLO POR TODA LA PARED GRIS. ¡LA LLUVIA DESPINTA! TIENES 45 SEGUNDOS.',
       pantallaCompleta: true,
       musica: 'pintura',

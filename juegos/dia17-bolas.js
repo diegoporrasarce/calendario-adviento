@@ -180,6 +180,7 @@ window.JUEGOS['dia17-bolas'] = {
 
     return Comun.crearJuego(contenedor, alTerminar, {
       titulo: 'ESQUIVA BOLAS DE NIEVE',
+      flechas: ['izquierda', 'derecha', 'abajo'],
       instruccion: 'GUERRA DE BOLAS: APARTATE DE LAS SOMBRAS CON ← → Y AGACHATE CON ↓ CUANDO VEAS UN "!" A LOS LADOS. AGUANTA 30 SEGUNDOS CON 3 VIDAS.',
       pantallaCompleta: true,
       musica: 'bolas',

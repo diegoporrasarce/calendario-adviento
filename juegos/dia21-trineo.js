@@ -234,6 +234,7 @@ window.JUEGOS['dia21-trineo'] = {
 
     return Comun.crearJuego(contenedor, alTerminar, {
       titulo: 'TRINEO POR LA CUESTA',
+      flechas: ['izquierda', 'derecha'],
       instruccion: 'BAJA EN TRINEO POR LA CALLE NEVADA. ESQUIVA MUÑECOS, ABETOS, ROCAS Y OTROS TRINEOS CON ← → (O TOCANDO A UN LADO) Y RECOGE 12 REGALOS PARA LLEGAR A LA META. ¡CADA VEZ IRÁS MÁS RÁPIDO!',
       sinDerrota: true,
       pantallaCompleta: true,

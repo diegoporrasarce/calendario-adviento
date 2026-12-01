@@ -231,6 +231,7 @@ window.JUEGOS['dia19-bolos'] = {
 
     return Comun.crearJuego(contenedor, alTerminar, {
       titulo: 'BOLOS DE NIEVE',
+      flechas: ['izquierda', 'derecha'],
       instruccion: `CONSIGUE ${META} PUNTOS EN 5 RONDAS DE 2 TIROS: 1 POR MUÑECO, +5 POR PLENO, +2 POR SEMIPLENO. ¡OJO CON LOS NIÑOS EN TRINEO! LA FLECHA SE MUEVE: ESPACIO (O TOCA) FIJA LA DIRECCIÓN Y LUEGO LA FUERZA. ← → MUEVEN LA BOLA.`,
       pantallaCompleta: true,
       musica: 'bolos',

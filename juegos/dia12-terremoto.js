@@ -350,6 +350,7 @@ window.JUEGOS['dia12-terremoto'] = {
 
     return Comun.crearJuego(contenedor, alTerminar, {
       titulo: '¡SALVA LA NAVIDAD!',
+      flechas: ['izquierda', 'derecha'],
       instruccion: 'ALGO VA MAL EN EL EDIFICIO... CUANDO PUEDAS, SALTA POR LOS ESCOMBROS Y RECOGE LOS 10 REGALOS. LA CHICA REBOTA SOLA: DIRIGELA CON ← → O TOCANDO A UN LADO. ¡NO TE CAIGAS!',
       pantallaCompleta: true,
       musica: 'heraldo',

@@ -352,6 +352,7 @@ window.JUEGOS['dia09-chocolate'] = {
 
     return Comun.crearJuego(contenedor, alTerminar, {
       titulo: 'CHOCOLATE CALIENTE',
+      flechas: ['arriba', 'izquierda', 'derecha', 'abajo'],
       instruccion: 'PREPARA UN CHOCOLATE CON NATA Y NUBES: LECHE AL CAZO, ESPERA A QUE SE CALIENTE, ECHA EL CACAO Y REMUEVE. COGE UNA TAZA PARA SERVIRLO, PONLE NATA Y NUBES Y ENTREGALO. ¡QUE NO SE QUEME LA LECHE! MUEVETE CON LAS FLECHAS Y USA CON ESPACIO, O TOCA DONDE IR.',
       pantallaCompleta: true,
       musica: 'caballeros',

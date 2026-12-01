@@ -197,6 +197,7 @@ window.JUEGOS['dia02-copos'] = {
 
     return Comun.crearJuego(contenedor, alTerminar, {
       titulo: 'ATRAPA COPOS',
+      flechas: ['izquierda', 'derecha'],
       instruccion: `COGE ${META} COPOS CON EL GORRO MOVIENDOTE CON LAS FLECHAS O CON EL DEDO. ¡OJO CON LOS CARAMBANOS, QUITAN ${CASTIGO}!`,
       pantallaCompleta: true,
       musica: 'deck',

@@ -217,7 +217,7 @@ const Comun = (() => {
   }
 
   /* ---------- Marco del juego: fases, reintentos, "Saltar" y victoria ---------- */
-  // cfg: { titulo, instruccion, sinDerrota, pantallaCompleta, musica (pista de js/sonido.js), reiniciar(api), actualizar(dt, api), dibujar(ctx, api) }
+  // cfg: { titulo, instruccion, flechas (las de la cruceta táctil que usa, p. ej. ['izquierda', 'derecha']), sinDerrota, pantallaCompleta, musica (pista de js/sonido.js), reiniciar(api), actualizar(dt, api), dibujar(ctx, api) }
   // api: { entrada, t, ancho, alto, textoEscala, margenDerecho, ganar(), perder(motivo), sacudir(segundos), aviso(texto, x, y, color) }
   //   ancho/alto: tamaño lógico del lienzo (320x240, o más si pantallaCompleta: llena toda la pantalla)
   //   textoEscala: 2 cuando el lienzo se ve pequeño (móvil), para que el texto se lea
@@ -225,6 +225,14 @@ const Comun = (() => {
     const pantalla = crearLienzo(contenedor, cfg.pantallaCompleta);
     const { ctx, lienzo, destruir: quitarLienzo } = pantalla;
     const entrada = crearEntrada(lienzo);
+    // Controles táctiles: en los minijuegos no hay botón ABRIR (tocar la pantalla ya es la acción)
+    // y de la cruceta solo se ven las flechas que el juego usa (cfg.flechas; sin flechas, no hay cruceta)
+    const flechas = cfg.flechas || [];
+    const tactil = [...document.querySelectorAll('#tactil .tecla, #tactil .centro')];
+    for (const b of tactil) {
+      const k = b.dataset.tecla;
+      b.style.visibility = k === 'accion' ? 'hidden' : k ? (flechas.includes(k) ? '' : 'hidden') : (flechas.length ? '' : 'hidden');
+    }
     let fase = 'titulo', tFase = 0, intentos = 0, tJugando = 0, temblor = 0, motivo = '', terminado = false;
     const confeti = [], avisos = [];
 
@@ -339,6 +347,7 @@ const Comun = (() => {
       cancelAnimationFrame(reloj);
       Sonido.musica('edificio');
       entrada.destruir();
+      for (const b of tactil) b.style.visibility = '';   // el edificio vuelve a tener cruceta y ABRIR
       saltar.remove();
       quitarLienzo();
     };
