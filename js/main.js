@@ -192,7 +192,8 @@
   let munecoCerca = false;                 // junto al muñeco de nieve del portal (planta baja, a la izquierda)
   const MUNECO_X = 27;
   let mesaCerca = false;                   // junto a la mesa de los canelones (planta baja, en la calle a la derecha)
-  const MESA_X = 305;
+  // a la derecha del muñeco del día 7, fuera del edificio (si la pantalla es estrecha, lo más a la derecha que se vea)
+  const mesaX = () => Math.min(352, ANCHO + ox - 12);
   const CLAVE_CANELONES = Dias.debug ? 'adviento.canelones.debug' : 'adviento.canelones';
   const canelonesProbados = () => { try { return localStorage.getItem(CLAVE_CANELONES) !== null; } catch (e) { return true; } };
   let bocataCerca = false;                 // junto a la ventanilla de los bocadillos (planta baja, entre las puertas 2 y 3)
@@ -280,7 +281,7 @@
       jug.modo = 'subir';
     } else {
       if (dx) jug.dir = dx;
-      const tope = jug.planta === 0 ? MESA_X - 12 : X_MAX;     // en la calle, la mesa de los canelones corta el paso
+      const tope = jug.planta === 0 ? mesaX() - 12 : X_MAX;     // en la calle, la mesa de los canelones corta el paso
       jug.x = Math.max(X_MIN, Math.min(tope, jug.x + dx * VEL * dt));
       jug.modo = dx ? 'andar' : 'idle';
       if (dx && Math.floor(jug.t * 4) !== Math.floor((jug.t - dt) * 4)) Sonido.efecto('paso');   // pisadas en la nieve
@@ -288,7 +289,7 @@
 
     // puerta que hay delante (o el muñeco de nieve, a la izquierda de la planta baja)
     munecoCerca = !jug.enEscalera && jug.planta === 0 && jug.x <= X_MIN + 14;
-    mesaCerca = !jug.enEscalera && jug.planta === 0 && jug.x >= MESA_X - 14;
+    mesaCerca = !jug.enEscalera && jug.planta === 0 && jug.x >= mesaX() - 14;
     bocataCerca = !jug.enEscalera && jug.planta === 0 && Math.abs(jug.x - BOCATA_X) <= 10;
     puertaCercana = 0;
     if (!jug.enEscalera) {
@@ -359,10 +360,10 @@
     const cam = Math.round(camY);
     const t = jug.t;
     dibujarCielo(cam, t);
-    Edificio.dibujarEdificio(ctx, cam, W, H, ox);
+    Edificio.dibujarEdificio(ctx, cam, W, H, ox, mesaX() + 22);
     ctx.save();
     ctx.translate(ox, 0);                       // a partir de aquí, coordenadas de la escena 320x240
-    munecoDia7(MUNECO_DIA7_X, sueloY(0) - cam + 8);
+    munecoDia7(Math.min(MUNECO_DIA7_X, mesaX() - 30), sueloY(0) - cam + 8);   // en pantallas estrechas se aparta de la mesa
     const techo = CIELO - cam;
     if (techo > -40 && techo < H + 30) {
       Sprites.humo(ctx, Edificio.CHIMENEA_X, techo - 18, t);
@@ -370,7 +371,7 @@
     }
     for (let n = 1; n <= Dias.TOTAL; n++) Edificio.dibujarHalo(ctx, n, Dias.estado(n), cam, t);
     for (let n = 1; n <= Dias.TOTAL; n++) Edificio.dibujarPuerta(ctx, n, Dias.estado(n), cam, t, sacudidas[n]);
-    Sprites.mesaCanelones(ctx, MESA_X, sueloY(0) - cam, t);
+    Sprites.mesaCanelones(ctx, mesaX(), sueloY(0) - cam, t);
     Sprites.ventanillaBocadillos(ctx, BOCATA_X, sueloY(0) - cam, t);
     Sprites.personaje(ctx, Math.round(jug.x), Math.round(jug.y) - cam, jug.dir, jug.modo,
       jug.enEscalera ? jug.tEscalera : t);    // en la escalera la animación solo avanza al moverse
@@ -378,11 +379,11 @@
       const d = Edificio.puerta(puertaCercana);
       Edificio.dibujarFlecha(ctx, d.cx, d.y - cam - 51, t);
     } else if (munecoCerca) Edificio.dibujarFlecha(ctx, MUNECO_X, sueloY(0) - cam - 40, t);
-    else if (mesaCerca) Edificio.dibujarFlecha(ctx, MESA_X, sueloY(0) - cam - 42, t);
+    else if (mesaCerca) Edificio.dibujarFlecha(ctx, mesaX(), sueloY(0) - cam - 42, t);
     else if (bocataCerca) Edificio.dibujarFlecha(ctx, BOCATA_X, sueloY(0) - cam - 52, t);
 
     if (!puertaCercana && !munecoCerca && !Dias.munecoVisto()) exclamacion(MUNECO_X - 4, sueloY(0) - cam - 46, t);   // hasta hablar con él
-    if (!mesaCerca && !canelonesProbados()) exclamacion(MESA_X - 4, sueloY(0) - cam - 44, t);              // hasta probar los canelones
+    if (!mesaCerca && !canelonesProbados()) exclamacion(mesaX() - 4, sueloY(0) - cam - 44, t);              // hasta probar los canelones
     if (!bocataCerca && !bocadilloProbado()) exclamacion(BOCATA_X - 4, sueloY(0) - cam - 54, t);          // hasta probar el bocadillo
     ctx.restore();
     dibujarNieve(t);

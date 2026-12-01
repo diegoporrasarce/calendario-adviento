@@ -188,7 +188,8 @@ const Edificio = (() => {
   }
 
   // Dibuja la escena centrada (desplazada ox) y extiende suelo nevado y abetos por los lados.
-  function dibujarEdificio(ctx, camY, W, H, ox) {
+  // libreHasta: x de la escena hasta la que no hay abetos a la derecha (el muñeco del día 7 y la mesa de los canelones)
+  function dibujarEdificio(ctx, camY, W, H, ox, libreHasta = 0) {
     if (!fondo) fondo = crearFondo();
     const R = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
     const yG = sueloY(0) - camY;                    // y en pantalla del suelo
@@ -203,7 +204,7 @@ const Edificio = (() => {
         Sprites.abeto(ctx, x, yG + 7, 34 + Math.floor(azar(i, 1) * 30));
         x -= 26 + Math.floor(azar(i, 2) * 18);
       }
-      for (let i = 0, x = ox + ANCHO + 14; x < W + 20; i++) {         // y a la derecha
+      for (let i = 0, x = ox + Math.max(ANCHO + 14, libreHasta); x < W + 20; i++) {         // y a la derecha
         Sprites.abeto(ctx, x, yG + 7, 34 + Math.floor(azar(i, 3) * 30));
         x += 26 + Math.floor(azar(i, 4) * 18);
       }
