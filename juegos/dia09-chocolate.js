@@ -11,8 +11,9 @@ window.JUEGOS['dia09-chocolate'] = {
     const TIEMPO = 90, VEL = 85;
     const T_CALENTAR = 4, T_QUEMAR = 9, VUELTAS = 6, RACIONES = 1;
     const PEDIDOS = [{ nubes: true }];   // un solo pedido, con todo
-    // suelo transitable de la cocina (escena de 320x210) y puestos: rect sobre la encimera y punto de uso delante
-    const SUELO = { x0: 42, x1: 278, y0: 64, y1: 192 };
+    // suelo transitable de la cocina (escena de 320xHK) y puestos: rect sobre la encimera y punto de uso delante
+    const HK = 186;
+    const SUELO = { x0: 42, x1: 278, y0: 64, y1: 176 };
     const PUESTOS = [
       { id: 'nevera', nombre: 'NEVERA (LECHE)', x: 32, y: 6, w: 32, h: 46, fx: 48, fy: 66 },
       { id: 'tazas', nombre: 'TAZAS', x: 78, y: 20, w: 30, h: 30, fx: 93, fy: 66 },
@@ -20,8 +21,8 @@ window.JUEGOS['dia09-chocolate'] = {
       { id: 'cacao', nombre: 'CACAO', x: 198, y: 20, w: 24, h: 30, fx: 210, fy: 66 },
       { id: 'nata', nombre: 'NATA', x: 236, y: 20, w: 24, h: 30, fx: 248, fy: 66 },
       { id: 'nubes', nombre: 'NUBES', x: 290, y: 68, w: 28, h: 30, fx: 276, fy: 84 },
-      { id: 'entrega', nombre: 'ENTREGA', x: 290, y: 128, w: 30, h: 46, fx: 276, fy: 150 },
-      { id: 'papelera', nombre: 'PAPELERA', x: 4, y: 140, w: 26, h: 28, fx: 44, fy: 154 }
+      { id: 'entrega', nombre: 'ENTREGA', x: 290, y: 112, w: 30, h: 46, fx: 276, fy: 134 },
+      { id: 'papelera', nombre: 'PAPELERA', x: 4, y: 128, w: 26, h: 28, fx: 44, fy: 142 }
     ];
 
     let jug, mano, cazo, servidos, quedan, objetivo, aviso, ganada, cercano;
@@ -139,7 +140,7 @@ window.JUEGOS['dia09-chocolate'] = {
       if (quedan <= 0) { quedan = 0; api.perder(`SE ACABO EL TIEMPO: ${servidos} DE ${PEDIDOS.length} CHOCOLATES`); }
     }
 
-    /* ---------- Dibujo (en unidades de la escena de 320x210) ---------- */
+    /* ---------- Dibujo (en unidades de la escena de 320xHK) ---------- */
     const r = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
 
     // Taza (vacía, con chocolate, con nata y con nubes). (x, y) = centro de la base.
@@ -212,7 +213,7 @@ window.JUEGOS['dia09-chocolate'] = {
 
     let fondo = null;
     function crearFondo() {
-      const [cv, g] = Sprites.lienzoAux(320, 210);
+      const [cv, g] = Sprites.lienzoAux(320, HK);
       const R = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
       // pared de azulejos con una ventana nevada
       R('#3a5a7a', 0, 0, 320, 52);
@@ -220,22 +221,19 @@ window.JUEGOS['dia09-chocolate'] = {
       R(C.crema, 112, 4, 22, 18); R(C.noche, 114, 6, 18, 14); R(C.nieve, 114, 16, 18, 4);
       for (let k = 0; k < 6; k++) R(C.nieve, 115 + (k * 7) % 17, 7 + (k * 5) % 8, 1, 1);
       // suelo a cuadros
-      for (let y = 52; y < 210; y += 10) for (let x = 0; x < 320; x += 10) {
+      for (let y = 52; y < HK; y += 10) for (let x = 0; x < 320; x += 10) {
         R(((x + y) / 10) % 2 ? '#e8dcc0' : '#d4c19c', x, y, 10, 10);
         R('#c2ad86', x, y + 9, 10, 1); R('#c2ad86', x + 9, y, 1, 10);                                  // juntas
       }
       // encimeras: arriba, y a los lados donde están los puestos
       R('#7a4a28', 26, 44, 268, 10); R('#c98a3a', 26, 44, 268, 3);
-      R('#7a4a28', 286, 60, 34, 120); R('#c98a3a', 286, 60, 3, 120);
-      R('#7a4a28', 0, 132, 34, 44); R('#c98a3a', 31, 132, 3, 44);
+      R('#7a4a28', 286, 60, 34, 104); R('#c98a3a', 286, 60, 3, 104);
+      R('#7a4a28', 0, 120, 34, 44); R('#c98a3a', 31, 120, 3, 44);
       return cv;
     }
 
-    /* ---------- Receta siempre a la vista, con el paso que toca resaltado ---------- */
-    const RECETA = ['1 LECHE AL CAZO', '2 ESPERA QUE HIERVA', '3 ECHA EL CACAO', '4 REMUEVE (6 VECES)',
-                    '5 SIRVE EN UNA TAZA', '6 PON NATA Y NUBES', '7 A LA VENTANILLA'];
-    const AVISO_RECETA = '¡SIN CACAO SE QUEMA!';
-
+    /* ---------- Receta: abajo, de un paso en un paso (el que toca ahora) ---------- */
+    const PASOS = 7;
     // Paso actual (0..6) según el cazo y lo que lleva en las manos
     function pasoActual() {
       const tz = mano && mano.tipo === 'taza' ? mano : null;
@@ -248,59 +246,48 @@ window.JUEGOS['dia09-chocolate'] = {
         default: return 0;
       }
     }
-
-    function medidasReceta(e) {
-      const linea = Comun.altoTexto(e) + 3 * e;
-      const w = Math.max(...RECETA.map((l) => Comun.medir('→' + l, e)), Comun.medir(AVISO_RECETA, e), Comun.medir(COMANDA, e) + 14) + 16;
-      return { w, h: 12 + linea * (RECETA.length + 3) + 10, linea };
+    const peligro = () => cazo.estado === 'caliente' && cazo.t > T_QUEMAR * 0.6;   // la leche está a punto de quemarse
+    function textoPaso(paso) {
+      return [
+        'LLEVA LECHE AL CAZO',
+        'ESPERA A QUE SE CALIENTE',
+        peligro() ? '¡ECHA EL CACAO YA!' : 'ECHA EL CACAO AL CAZO',
+        `REMUEVE EL CAZO (${cazo.vueltas}/${VUELTAS})`,
+        'COGE UNA TAZA Y SIRVELO',
+        'PONLE NATA Y NUBES',
+        'LLEVALO A LA VENTANILLA'
+      ][paso];
     }
 
-    // La comanda va en la cabecera de la receta (así los marcadores de arriba ocupan una sola fila)
-    const COMANDA = 'PEDIDO: NATA Y NUBES';
-    function pintarReceta(ctx, x, y, e, t) {
-      const m = medidasReceta(e), paso = pasoActual();
-      Comun.caja(ctx, x, y, m.w, m.h);
-      texto(ctx, COMANDA, x + 8, y + 6, C.nieve, { escala: e });
-      ctx.save(); ctx.translate(x + 8 + Comun.medir(COMANDA, e) + 8, y + 6 + Comun.altoTexto(e)); taza(ctx, 0, 0, { choco: true, nata: true, nubes: true }); ctx.restore();
-      ctx.fillStyle = C.rojoOsc; ctx.fillRect(x + 4, y + 6 + m.linea + 2, m.w - 8, 1);
-      texto(ctx, 'RECETA', x + 8, y + 6 + m.linea + 6, C.oroClaro, { escala: e });
-      RECETA.forEach((l, i) => {
-        const actual = i === paso, ly = y + 6 + m.linea * (i + 2) + 8;
-        const color = actual ? C.oroClaro : i < paso ? C.nieve4 : C.nieve;
-        if (actual && Math.floor(t * 3) % 3) texto(ctx, '→', x + 4, ly, C.oroClaro, { escala: e });
-        texto(ctx, l, x + 8 + Comun.medir('→', e) + 2 * e, ly, color, { escala: e });
-      });
-      texto(ctx, AVISO_RECETA, x + 8, y + 6 + m.linea * (RECETA.length + 2) + 12, cazo.estado === 'caliente' ? C.rojoClaro : C.lila, { escala: e });
+    let pasoVisto = -1, tPaso = 0;
+    function pintarPaso(ctx, api, d) {
+      const paso = pasoActual();
+      if (paso !== pasoVisto) { pasoVisto = paso; tPaso = api.t; }
+      const pre = `${paso + 1}/${PASOS} `, txt = textoPaso(paso);
+      const libre = api.ancho - d.izq - 8;
+      let e = d.e;
+      if (Comun.medir(pre + txt, e) + 16 > libre) e = Math.max(1, e - 1);
+      const w = Comun.medir(pre + txt, e) + 16, h = Comun.altoTexto(e) + 8;
+      const x = Math.max(d.izq + 4, Math.min(api.ancho - w - 4, Math.round(d.x0 + 160 * d.K - w / 2)));
+      const salto = api.t - tPaso < 0.3 ? Math.round((0.3 - (api.t - tPaso)) * 14) : 0;   // da un saltito al cambiar de paso
+      const y = d.pasoY - salto;
+      Comun.caja(ctx, x, y, w, h);
+      texto(ctx, pre, x + 8, y + 4, C.oroClaro, { escala: e });
+      const rojo = peligro() && Math.floor(api.t * 4) % 2;
+      texto(ctx, txt, x + 8 + Comun.medir(pre, e), y + 4, rojo ? C.rojoClaro : C.nieve, { escala: e });
     }
 
-    // Cocina y receta: la receta va a la izquierda si cabe; si no, debajo; si no, se reduce la cocina
+    // Cocina centrada (en táctil, a la derecha de la cruceta) y debajo el paso de la receta
     function disposicion(api) {
       const e = api.textoEscala, altoCaja = Comun.altoTexto(e) + 8;
-      const arriba = 6 + (altoCaja + 6) * (api.ancho - api.margenDerecho < 230 ? 2 : 1) + 2;   // pedido y tiempo
-      const rec = medidasReceta(e);
-      const kMax = Math.max(1, Math.min(3, Math.floor(Math.min(api.ancho / 322, (api.alto - arriba - 4) / 212))));
-      for (let K = kMax; K >= 1; K--) {
-        const libreAlto = api.alto - arriba - 4;
-        if (api.ancho - 320 * K - 20 >= rec.w && 210 * K <= libreAlto) {                     // al lado
-          const xr = Math.floor((api.ancho - (320 * K + 10 + rec.w)) / 2);                         // receta a la izquierda
-          const x0 = xr + rec.w + 10;
-          const y0 = arriba + Math.max(0, Math.floor((libreAlto - 210 * K) / 2));
-          return { K, x0, y0, altoCaja, e, receta: { x: xr, y: y0 + Math.max(0, Math.floor((210 * K - rec.h) / 2)) } };
-        }
-        if (210 * K + 8 + rec.h <= libreAlto && rec.w <= api.ancho - 8) {                       // debajo
-          const x0 = Math.floor((api.ancho - 320 * K) / 2);
-          const y0 = arriba + Math.max(0, Math.floor((libreAlto - 210 * K - 8 - rec.h) / 2));
-          return { K, x0, y0, altoCaja, e, receta: { x: Math.floor((api.ancho - rec.w) / 2), y: y0 + 210 * K + 8 } };
-        }
-      }
-      // no cabe del todo: receta a la izquierda y la cocina a su lado (aunque se recorte un poco por abajo),
-      // o, si tampoco cabe a lo ancho, la receta encima de la cocina en la esquina de abajo a la izquierda
-      if (api.ancho - 320 - 20 >= rec.w) {
-        const xr = Math.floor((api.ancho - (320 + 10 + rec.w)) / 2);
-        return { K: 1, x0: xr + rec.w + 10, y0: arriba, altoCaja, e, receta: { x: xr, y: arriba } };
-      }
-      const x0 = Math.floor((api.ancho - 320 * kMax) / 2), y0 = arriba + Math.max(0, Math.floor((api.alto - arriba - 210 * kMax) / 2));
-      return { K: kMax, x0, y0, altoCaja, e, receta: { x: 4, y: Math.max(arriba, api.alto - rec.h - 6) } };
+      const arriba = 6 + (altoCaja + 6) * (api.ancho - api.margenDerecho < 230 ? 2 : 1) - 2;   // pedido y tiempo
+      const cruz = api.cruceta, izq = cruz ? cruz.derecha + 4 : 0;
+      const libreAlto = api.alto - arriba - altoCaja - 8;
+      const K = Math.max(1, Math.min(3, Math.floor(Math.min((api.ancho - izq) / 322, libreAlto / HK))));
+      const x0 = Math.max(0, Math.min(api.ancho - 320 * K, Math.max(Math.floor((api.ancho - 320 * K) / 2), izq)));
+      const y0 = arriba + Math.max(0, Math.floor((libreAlto - HK * K) / 2));
+      const pasoY = Math.min(api.alto - altoCaja - 3, y0 + HK * K + 6);
+      return { K, x0, y0, altoCaja, e, izq, pasoY };
     }
 
     function dibujar(ctx, api) {
@@ -322,7 +309,7 @@ window.JUEGOS['dia09-chocolate'] = {
       ctx.restore();
 
       const e = d.e;
-      pintarReceta(ctx, d.receta.x, d.receta.y, e, api.t);
+      pintarPaso(ctx, api, d);
       // nombre del puesto cercano y mensajes
       if (cercano && !aviso) texto(ctx, cercano.nombre, d.x0 + Math.round(cercano.fx * d.K), d.y0 + Math.round((cercano.y + cercano.h + 6) * d.K), C.nieve, { centro: true, sombra: C.tinta, escala: e });
       if (aviso) {
@@ -353,7 +340,7 @@ window.JUEGOS['dia09-chocolate'] = {
     return Comun.crearJuego(contenedor, alTerminar, {
       titulo: 'CHOCOLATE CALIENTE',
       flechas: ['arriba', 'izquierda', 'derecha', 'abajo'],
-      instruccion: 'PREPARA UN CHOCOLATE CON NATA Y NUBES: LECHE AL CAZO, ESPERA A QUE SE CALIENTE, ECHA EL CACAO Y REMUEVE. COGE UNA TAZA PARA SERVIRLO, PONLE NATA Y NUBES Y ENTREGALO. ¡QUE NO SE QUEME LA LECHE! MUEVETE CON LAS FLECHAS Y USA CON ESPACIO, O TOCA DONDE IR.',
+      instruccion: 'PREPARA UN CHOCOLATE CON NATA Y NUBES. ABAJO VERAS EL PASO QUE TOCA. ¡QUE NO SE QUEME LA LECHE! MUEVETE CON LAS FLECHAS Y USA LAS COSAS CON ESPACIO, O TOCA DONDE IR.',
       pantallaCompleta: true,
       musica: 'caballeros',
       reiniciar,

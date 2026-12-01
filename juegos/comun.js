@@ -173,14 +173,19 @@ const Comun = (() => {
   }
 
   // Panel centrado: título grande y líneas de texto. `e` = escala del texto (2 en pantallas pequeñas).
-  function panel(ctx, titulo, lineas, pie, t, alto = ALTO, e = 1, ancho = ANCHO) {
-    const w = Math.min(ancho - 12, e > 1 ? 308 : 280);
-    const cuerpo = lineas.flatMap((l) => envolver(l, w - 16, e));
-    const pies = pie ? envolver(pie, w - 16, e) : [];
-    const salto = altoTexto(e) + 3 * e;                                   // alto de línea con interlineado
-    const et = medir(titulo, e + 1) <= w - 16 ? e + 1 : e;               // el título, un tamaño más grande si cabe
-    const arriba = 8 + altoTexto(et) + 8;                                 // margen + título + separación
-    const h = arriba + cuerpo.length * salto + (pies.length ? 4 + pies.length * salto : 0) + 4;
+  function panel(ctx, titulo, lineas, pie, t, alto = ALTO, e0 = 1, ancho = ANCHO) {
+    // si el texto no cabe de alto (móvil), primero se ensancha el recuadro y, si aún no cabe, se usa letra más pequeña
+    let w, cuerpo, pies, salto, et, arriba, h, e;
+    for (const [ee, ww] of [[e0, e0 > 1 ? 308 : 280], [e0, e0 > 1 ? 450 : 280], [Math.max(1, e0 - 1), 300]]) {
+      e = ee; w = Math.min(ancho - 12, ww);
+      cuerpo = lineas.flatMap((l) => envolver(l, w - 16, e));
+      pies = pie ? envolver(pie, w - 16, e) : [];
+      salto = altoTexto(e) + 3 * e;                                       // alto de línea con interlineado
+      et = medir(titulo, e + 1) <= w - 16 ? e + 1 : e;                    // el título, un tamaño más grande si cabe
+      arriba = 8 + altoTexto(et) + 8;                                     // margen + título + separación
+      h = arriba + cuerpo.length * salto + (pies.length ? 4 + pies.length * salto : 0) + 4;
+      if (h <= alto - 8) break;
+    }
     const cx = Math.floor(ancho / 2), x = cx - Math.floor(w / 2), y = Math.floor((alto - h) / 2);
     caja(ctx, x, y, w, h);
     texto(ctx, titulo, cx, y + 8, PALETA.oroClaro, { escala: et, centro: true, sombra: PALETA.tinta });
@@ -218,7 +223,7 @@ const Comun = (() => {
 
   /* ---------- Marco del juego: fases, reintentos, "Saltar" y victoria ---------- */
   // cfg: { titulo, instruccion, flechas (las de la cruceta táctil que usa, p. ej. ['izquierda', 'derecha']), sinDerrota, pantallaCompleta, musica (pista de js/sonido.js), reiniciar(api), actualizar(dt, api), dibujar(ctx, api) }
-  // api: { entrada, t, ancho, alto, textoEscala, margenDerecho, ganar(), perder(motivo), sacudir(segundos), aviso(texto, x, y, color) }
+  // api: { entrada, t, ancho, alto, textoEscala, margenDerecho, cruceta ({ derecha, arriba } o null), ganar(), perder(motivo), sacudir(segundos), aviso(texto, x, y, color) }
   //   ancho/alto: tamaño lógico del lienzo (320x240, o más si pantallaCompleta: llena toda la pantalla)
   //   textoEscala: 2 cuando el lienzo se ve pequeño (móvil), para que el texto se lea
   function crearJuego(contenedor, alTerminar, cfg) {
@@ -228,11 +233,18 @@ const Comun = (() => {
     // Controles táctiles: en los minijuegos no hay botón ABRIR (tocar la pantalla ya es la acción)
     // y de la cruceta solo se ven las flechas que el juego usa (cfg.flechas; sin flechas, no hay cruceta)
     const flechas = cfg.flechas || [];
+    // (en las pantallas de título, de "¡oh, no!" y de victoria no hay cruceta: basta con tocar, y así no tapa el texto)
     const tactil = [...document.querySelectorAll('#tactil .tecla, #tactil .centro')];
-    for (const b of tactil) {
-      const k = b.dataset.tecla;
-      b.style.visibility = k === 'accion' ? 'hidden' : k ? (flechas.includes(k) ? '' : 'hidden') : (flechas.length ? '' : 'hidden');
+    let flechasVisibles = null;
+    function verFlechas(si) {
+      if (si === flechasVisibles) return;
+      flechasVisibles = si;
+      for (const b of tactil) {
+        const k = b.dataset.tecla;
+        b.style.visibility = si && k !== 'accion' && (k ? flechas.includes(k) : flechas.length) ? '' : 'hidden';
+      }
     }
+    verFlechas(false);
     let fase = 'titulo', tFase = 0, intentos = 0, tJugando = 0, temblor = 0, motivo = '', terminado = false;
     const confeti = [], avisos = [];
 
@@ -251,6 +263,14 @@ const Comun = (() => {
       get textoEscala() { return pantalla.escala < 2 ? 2 : 1; },
       // ancho lógico de la esquina superior derecha ocupada por los botones de sonido, pantalla completa y cerrar
       get margenDerecho() { return Math.ceil(132 / pantalla.escala); },
+      // dónde está la cruceta táctil (abajo a la izquierda), en unidades del lienzo, o null si no se ve
+      get cruceta() {
+        const cruz = document.querySelector('#tactil .cruz');
+        if (!flechas.length || !cruz) return null;
+        const rc = cruz.getBoundingClientRect(), rl = lienzo.getBoundingClientRect();
+        if (!rc.width || !rl.width) return null;
+        return { derecha: Math.ceil((rc.right - rl.left) / pantalla.escala), arriba: Math.floor((rc.top - rl.top) / pantalla.escala) };
+      },
       ganar() {
         if (fase !== 'jugando') return;
         fase = 'victoria'; tFase = 0;
@@ -308,6 +328,7 @@ const Comun = (() => {
         cfg.actualizar(dt, api);
       }
       if (fase !== 'jugando') entrada.pulsado('toque');
+      verFlechas(fase === 'jugando');
       if (fase === 'victoria' && tFase > 2.6) { terminar(); return; }
 
       ctx.save();

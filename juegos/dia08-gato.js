@@ -196,8 +196,12 @@ window.JUEGOS['dia08-gato'] = {
       const e = api.textoEscala, altoCaja = Comun.altoTexto(e) + 8;
       const arriba = 6 + altoCaja + 26 + (api.ancho - api.margenDerecho < 250 ? altoCaja + 6 : 0);
       const K = Math.max(1, Math.min(2, Math.floor(Math.min(api.ancho / 330, (api.alto - arriba - 4) / 222))));
-      const x0 = Math.floor((api.ancho - 320 * K) / 2), y0 = arriba + Math.max(0, Math.floor((api.alto - arriba - 220 * K) / 2));
-      return { K, x0, y0, arriba, altoCaja };
+      const x0 = Math.floor((api.ancho - 320 * K) / 2);
+      let y0 = arriba + Math.max(0, Math.floor((api.alto - arriba - 220 * K) / 2)), pistaArriba = false;
+      // si no cabe (móvil), la fachada sube hasta debajo del marcador para que las cajas de abajo se vean enteras
+      // (solo se pierde la nieve de la acera) y la pista FRIO/CALIENTE va en la fila del marcador
+      if (y0 + 212 * K > api.alto) { y0 = Math.max(6 + altoCaja + 2, api.alto - 212 * K); pistaArriba = true; }
+      return { K, x0, y0, arriba, altoCaja, pistaArriba };
     }
 
     function dibujar(ctx, api) {
@@ -223,15 +227,18 @@ window.JUEGOS['dia08-gato'] = {
       }
       ctx.restore();
 
-      const e = api.textoEscala;
-      if (pista) {                                                         // FRIO / TEMPLADO / ¡CALIENTE! (grande si cabe)
+      const e = api.textoEscala, t1 = `ENCONTRADO ${encontrados}/${META}`, anchoMarcador = Comun.medir(t1, e) + 8 + 18;
+      if (pista && !d.pistaArriba) {                                       // FRIO / TEMPLADO / ¡CALIENTE! (grande si cabe)
         const em = Comun.medir(pista.texto, e + 1) <= api.ancho - 12 ? e + 1 : e;
         texto(ctx, pista.texto, Math.floor(api.ancho / 2), d.arriba - 18, pista.color, { escala: em, centro: true, sombra: C.tinta });
+      } else if (pista) {                                                  // en el hueco entre el marcador y los botones
+        const x1 = 6 + anchoMarcador + 6, libre = api.ancho - api.margenDerecho - x1;
+        const em = [e + 1, e, 1].find((k) => Comun.medir(pista.texto, k) <= libre - 4) || 1;
+        texto(ctx, pista.texto, x1 + Math.floor(libre / 2), 6 + Math.floor((d.altoCaja - Comun.altoTexto(em)) / 2), pista.color, { escala: em, centro: true, sombra: C.tinta });
       }
 
       // marcador: veces que se ha encontrado al gato
-      const t1 = `ENCONTRADO ${encontrados}/${META}`;
-      Comun.caja(ctx, 6, 6, Comun.medir(t1, e) + 8 + 18, d.altoCaja);
+      Comun.caja(ctx, 6, 6, anchoMarcador, d.altoCaja);
       ctx.save(); ctx.translate(14, 6 + Math.floor(d.altoCaja / 2) + 1); cabezaGato(ctx, 0, 0); ctx.restore();
       texto(ctx, t1, 28, 10, C.oroClaro, { escala: e });
     }
