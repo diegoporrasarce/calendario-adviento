@@ -76,7 +76,7 @@ window.JUEGOS['dia04-planta'] = {
     /* ---------- Dibujo ---------- */
     // Habitación: pared cálida, ventana con nieve y suelo de madera (por tamaño de pantalla)
     const fondos = {};
-    function crearFondo(w, h, suelo) {
+    function crearFondo(w, h, suelo, vyMin) {
       const [cv, g] = Sprites.lienzoAux(w, h);
       g.fillStyle = '#4a2c3a'; g.fillRect(0, 0, w, suelo);
       g.fillStyle = '#56334a';
@@ -84,8 +84,8 @@ window.JUEGOS['dia04-planta'] = {
       // zócalo
       g.fillStyle = '#6b3a28'; g.fillRect(0, suelo - 12, w, 12);
       g.fillStyle = '#8a4f30'; g.fillRect(0, suelo - 12, w, 2);
-      // ventana con la noche nevada
-      const vw = 70, vh = 56, vx = Math.floor(w / 2) - 120 < 10 ? w - vw - 14 : Math.floor(w / 2) + 60, vy = Math.max(30, suelo - 140);
+      // ventana con la noche nevada: en el centro, justo debajo de la barra (así no tapa POCA ni MUCHA)
+      const vw = 70, vh = 56, vx = Math.floor((w - vw) / 2), vy = vyMin;
       g.fillStyle = C.crema; g.fillRect(vx - 4, vy - 4, vw + 8, vh + 8);
       g.fillStyle = C.noche; g.fillRect(vx, vy, vw, vh);
       Sprites.tramar(g, vx, vy, vw, vh, C.nocheClara, (x, y) => (y - vy) / vh);
@@ -155,8 +155,10 @@ window.JUEGOS['dia04-planta'] = {
 
     function dibujar(ctx, api) {
       const ancho = api.ancho, alto = api.alto, suelo = alto - 40;
-      const clave = ancho + 'x' + alto;
-      ctx.drawImage(fondos[clave] || (fondos[clave] = crearFondo(ancho, alto, suelo)), 0, 0);
+      const e = api.textoEscala;
+      const bw = Math.min(260, ancho - 40), bx = Math.floor((ancho - bw) / 2), by = Math.max(46, Math.floor(alto * 0.22)), bh = 12;
+      const clave = ancho + 'x' + alto + 'x' + e;
+      ctx.drawImage(fondos[clave] || (fondos[clave] = crearFondo(ancho, alto, suelo, by + bh + 6 + Comun.altoTexto(e) + 14)), 0, 0);
 
       // escena ampliada (x2, o x3 si sobra alto, como en el móvil): la chica a la izquierda y la maceta delante
       const K = alto >= 400 ? 3 : 2;
@@ -176,8 +178,6 @@ window.JUEGOS['dia04-planta'] = {
       ctx.restore();
 
       // barra: izquierda poca agua, derecha demasiada
-      const e = api.textoEscala;
-      const bw = Math.min(260, ancho - 40), bx = Math.floor((ancho - bw) / 2), by = Math.max(46, Math.floor(alto * 0.22)), bh = 12;
       Comun.caja(ctx, bx, by, bw, bh);
       Sprites.tramar(ctx, bx, by, bw, bh, '#5a2a1a', (x) => Math.abs((x - bx) / bw - 0.5) * 1.2);
       ctx.fillStyle = C.verde; ctx.fillRect(bx + Math.round(zona.x0 * bw), by, Math.round(zona.w * bw), bh);
