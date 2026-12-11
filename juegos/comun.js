@@ -239,7 +239,15 @@ const Comun = (() => {
     const capaTactil = document.getElementById('tactil');
     const sonLados = (l) => l.length === 2 && l.includes('izquierda') && l.includes('derecha');
     let soloLados = sonLados(flechas);
-    if (capaTactil) capaTactil.classList.toggle('lados', soloLados);
+    // modo 'salto' (cfg.modoFlechas o api.cambiarFlechas(lista, 'salto')): ▲ grande abajo a la izquierda para saltar
+    // y ▼ grande en el centro para agacharse (día 24)
+    let modoSalto = cfg.modoFlechas === 'salto';
+    const ponerModo = () => {
+      if (!capaTactil) return;
+      capaTactil.classList.toggle('lados', soloLados);
+      capaTactil.classList.toggle('salto', modoSalto);
+    };
+    ponerModo();
     const botonAccion = document.querySelector('#tactil .tecla[data-tecla="accion"]');
     const textoAbrir = botonAccion ? botonAccion.innerHTML : '';
     if (botonAccion && cfg.boton) botonAccion.innerHTML = cfg.boton;
@@ -310,7 +318,7 @@ const Comun = (() => {
           if (!rc.width || !rl.width) return null;
           return { derecha: Math.ceil((rc.right - rl.left) / pantalla.escala), arriba: Math.floor((rc.top - rl.top) / pantalla.escala) };
         }
-        if (!flechas.length || !cruz || soloLados) return null;              // con las flechas a los lados no hay cruceta
+        if (!flechas.length || !cruz || soloLados || modoSalto) return null;              // con las flechas a los lados no hay cruceta
         const rc = cruz.getBoundingClientRect(), rl = lienzo.getBoundingClientRect();
         if (!rc.width || !rl.width) return null;
         return { derecha: Math.ceil((rc.right - rl.left) / pantalla.escala), arriba: Math.floor((rc.top - rl.top) / pantalla.escala) };
@@ -335,10 +343,10 @@ const Comun = (() => {
       fallo() { intentos++; if (intentos >= 3) mostrarSaltar(); },
       sacudir(seg) { temblor = Math.max(temblor, seg); },
       // cambia las flechas táctiles a mitad de partida (p. ej. el día 24: ▲▼ en los tejados y ◀ ▶ en el final)
-      cambiarFlechas(lista) {
-        if (lista.join() === flechas.join()) return;
-        flechas = lista; soloLados = sonLados(lista);
-        if (capaTactil) capaTactil.classList.toggle('lados', soloLados);
+      cambiarFlechas(lista, modo) {
+        if (lista.join() === flechas.join() && (modo === 'salto') === modoSalto) return;
+        flechas = lista; soloLados = sonLados(lista); modoSalto = modo === 'salto';
+        ponerModo();
         const ver = flechasVisibles; flechasVisibles = null; verFlechas(!!ver);
       },
       // texto flotante que sube y desaparece (por ejemplo "+1")
@@ -420,7 +428,7 @@ const Comun = (() => {
       Sonido.musica('edificio');
       entrada.destruir();
       for (const b of tactil) b.style.visibility = '';   // el edificio vuelve a tener cruceta y ABRIR
-      if (capaTactil) capaTactil.classList.remove('lados');
+      if (capaTactil) capaTactil.classList.remove('lados', 'salto');
       if (joystick) joystick.remove();
       if (botonAccion) botonAccion.innerHTML = textoAbrir;
       saltar.remove();

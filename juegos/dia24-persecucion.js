@@ -139,7 +139,9 @@ window.JUEGOS['dia24-persecucion'] = {
       if (jug.inv > 0) jug.inv -= dt;
       for (const s of nieve) { s.y += s.v * dt; s.x -= 8 * dt; if (s.y > 260) { s.y = -5; s.x = Math.random() * 700; } }
       const e = api.entrada, pulsa = e.pulsado('accion') | e.pulsado('arriba') | e.pulsado('toque');
-      api.cambiarFlechas(estado === 'jefe' ? ['izquierda', 'derecha'] : estado === 'carrera' || estado === 'vuelo' ? ['arriba', 'abajo'] : []);
+      // tejados: ▲ a la izquierda (saltar) y ▼ en el centro (agacharse); vuelo: cruceta ▲▼; final: ◀ ▶ a los lados
+      if (estado === 'carrera') api.cambiarFlechas(['arriba', 'abajo'], 'salto');
+      else api.cambiarFlechas(estado === 'jefe' ? ['izquierda', 'derecha'] : estado === 'vuelo' ? ['arriba', 'abajo'] : []);
 
       if (estado === 'intro') return intro(dt, pulsa);
       if (estado === 'carrera') carrera(dt, api, pulsa);
@@ -243,8 +245,9 @@ window.JUEGOS['dia24-persecucion'] = {
 
       // el Grinch: delante, más lejos cuanto mayor es la distancia; tropieza con las ayudas
       if (ladron.tropiezo > 0) ladron.tropiezo -= dt;
-      const meta = Math.min(DESPEGUE, jug.x + 40 + dist * 210);
+      const meta = Math.min(DESPEGUE, jug.x + 60 + dist * 200);
       ladron.x += (meta - ladron.x) * Math.min(1, dt * (ladron.tropiezo > 0 ? 0.6 : 3));
+      ladron.x = Math.min(DESPEGUE, Math.max(ladron.x, jug.x + 45));        // nunca se le adelanta (ni tropezando ni en el hielo)
       ladron.y = alturaLadron(ladron.x);
       for (const s of sucesosVivos) {
         s.t += dt;
@@ -792,6 +795,7 @@ window.JUEGOS['dia24-persecucion'] = {
       titulo: 'LA PERSECUCIÓN',
       instruccion: '¡ALGUIEN QUIERE ROBAR LOS REGALOS DE NAVIDAD! PERSÍGUELO: SALTA CON ESPACIO, ↑ O TOCANDO Y AGÁCHATE CON ↓. COGE LOS REGALOS QUE SE LE CAEN Y QUE NO SE TE ESCAPE: MIRA LA BARRA DE ARRIBA.',
       flechas: ['arriba', 'abajo'],
+      modoFlechas: 'salto',
       pantallaCompleta: true,
       musica: 'persecucion',
       reiniciar,
