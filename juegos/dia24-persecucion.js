@@ -2,12 +2,12 @@
 /* Día 24 — La persecución (el final del calendario).
    1) Escena: en el tejado del edificio aparece el Grinch, coge el saco de regalos y sale corriendo.
    2) Tejados (2 tramos, el segundo más rápido): la chica corre sola. Espacio / ↑ / tocar = saltar; ↓ = agacharse.
-      Hay chimeneas y antenas (saltar), guirnaldas bajas (agacharse), placas de hielo (se patina más rápido),
+      Hay chimeneas y antenas (saltar), carteles luminosos con hueco debajo (agacharse), placas de hielo (se patina más rápido),
       toldos (rebotan muy alto para cruzar huecos grandes). Se le caen regalos del saco. Le estorban el muñeco de nieve (día 7)
       y el gato del vecino (día 8).
    3) Vuelo: el Grinch huye en un trineo-cohete y Papá Noel le presta su trineo a la chica (↑ ↓ o el dedo):
       columnas de humo y nubarrones.
-   4) Final en el tejado de su edificio, con la estrella (día 23): el Grinch salta de chimenea en chimenea; la chica se mueve con ← → y le tira bolas de nieve (Espacio / tocar). A los 3 aciertos se rinde,
+   4) Final en el tejado de su edificio, con la estrella (día 23): el Grinch salta de chimenea en chimenea; la chica, quieta, le tira bolas de nieve (Espacio, tocar o el botón TIRAR). A los 3 aciertos se rinde,
       se quita la máscara… y era el autor del calendario. Diálogo con su retrato (dias.json: "dialogoFinal", "autor").
    Todo el rato hay una barra de distancia: cada fallo le aleja y cada regalo o ayuda le acerca. Si se escapa,
    se pierde y se repite desde el principio del tramo en el que se iba. */
@@ -23,6 +23,7 @@ window.JUEGOS['dia24-persecucion'] = {
     const INICIO = 440;                                                    // tejado del edificio del calendario
     const LARGO_VUELO = 2300, VEL_VUELO = 115;
     const ACIERTOS = 3;
+    const ALTO_CARTEL = 24;                                                  // el cartel: de 17 a 41 px sobre el tejado
     // distancia al Grinch (0 = pegada a él, 1 = se escapa): lo que suma cada cosa
     const D = { inicio: 0.35, golpe: 0.14, choque: 0.13, caida: 0.22, regalo: -0.025, ayuda: -0.12, acierto: -0.12, limpia: -0.006, jefe: 0.03 };
     const LINEAS = (Array.isArray(datos && datos.dialogoFinal) && datos.dialogoFinal.length ? datos.dialogoFinal : [
@@ -58,10 +59,10 @@ window.JUEGOS['dia24-persecucion'] = {
           const tope = t.x1 - (conToldo ? 125 : 105);
           while (cx < tope) {
             if (azar() < f.obst && !t.hielo) {
-              const k = azar(), tipo = k < 0.45 ? 'chimenea' : k < 0.7 ? 'antena' : 'guirnalda';
+              const k = azar(), tipo = k < 0.45 ? 'chimenea' : k < 0.7 ? 'antena' : 'cartel';
               if (tipo === 'chimenea') t.obst.push({ tipo, x: cx, w: 12, h: 14 + Math.floor(azar() * 5) });
               if (tipo === 'antena') t.obst.push({ tipo, x: cx + 3, w: 3, h: 24 });
-              if (tipo === 'guirnalda') { t.obst.push({ tipo, x: cx, w: 70, h: 17 }); regalosMapa.push({ x: cx + 35, y: ny - 6 }); cx += 56; }
+              if (tipo === 'cartel') { t.obst.push({ tipo, x: cx, w: 60, h: 17 }); regalosMapa.push({ x: cx + 30, y: ny - 6 }); cx += 46; }
               else regalosMapa.push({ x: cx + 6, y: ny - 46 });
               cx += 78;
             } else { if (azar() < 0.5) regalosMapa.push({ x: cx + 10, y: ny - (azar() < 0.5 ? 10 : 30) }); cx += 46; }
@@ -139,9 +140,10 @@ window.JUEGOS['dia24-persecucion'] = {
       if (jug.inv > 0) jug.inv -= dt;
       for (const s of nieve) { s.y += s.v * dt; s.x -= 8 * dt; if (s.y > 260) { s.y = -5; s.x = Math.random() * 700; } }
       const e = api.entrada, pulsa = e.pulsado('accion') | e.pulsado('arriba') | e.pulsado('toque');
-      // tejados: ▲ a la izquierda (saltar) y ▼ en el centro (agacharse); vuelo: cruceta ▲▼; final: ◀ ▶ a los lados
+      // tejados: ▲ a la izquierda (saltar) y ▼ a la derecha (agacharse); vuelo: cruceta ▲▼; final: sin flechas, botón TIRAR
       if (estado === 'carrera') api.cambiarFlechas(['arriba', 'abajo'], 'salto');
-      else api.cambiarFlechas(estado === 'jefe' ? ['izquierda', 'derecha'] : estado === 'vuelo' ? ['arriba', 'abajo'] : []);
+      else api.cambiarFlechas(estado === 'vuelo' ? ['arriba', 'abajo'] : []);
+      api.cambiarBoton(estado === 'jefe' ? 'TIRAR<small>BOLA</small>' : '');
 
       if (estado === 'intro') return intro(dt, pulsa);
       if (estado === 'carrera') carrera(dt, api, pulsa);
@@ -214,9 +216,10 @@ window.JUEGOS['dia24-persecucion'] = {
       if (jug.hielo) avisarUnaVez('hielo', 'chica', '¡A PATINAR, COMO EN EL ESTANQUE!', 1.6);
       // obstáculos
       if (tj) for (const o of tj.obst) {
-        if (o.tipo === 'guirnalda') {
+        if (o.tipo === 'cartel') {                                        // solo se pasa por debajo, agachada
           const ys = tj.y - o.h, arriba = jug.y - (jug.agachada ? 11 : 22);
-          if (!o.tocada && jug.x + 3 > o.x && jug.x - 3 < o.x + o.w && arriba <= ys + 1 && jug.y >= ys) { o.tocada = true; golpe(api, D.choque, '¡LAS LUCES!'); }
+          if (o.x - jug.x < 110 && o.x > jug.x) avisarUnaVez('cartel', 'chica', '¡UN CARTEL! ¡AGÁCHATE!', 1.4);
+          if (!o.tocada && jug.x + 3 > o.x && jug.x - 3 < o.x + o.w && arriba <= ys && jug.y >= ys - ALTO_CARTEL) { o.tocada = true; golpe(api, D.choque, '¡PLONK!'); }
           continue;
         }
         const arriba = tj.y - o.h;
@@ -343,10 +346,8 @@ window.JUEGOS['dia24-persecucion'] = {
     const cimaJefe = (i) => ({ x: jefe.chimeneas[i].x + 6, y: 150 - jefe.chimeneas[i].h });
 
     function pelea(dt, api, pulsa) {
-      const e = api.entrada, j = jefe;
-      // la chica: ← → por su lado del tejado; Espacio / tocar = tirar una bola de nieve
-      const dx = (e.derecha ? 1 : 0) - (e.izquierda ? 1 : 0);
-      jug.x = Math.max(14, Math.min(j.xMax, jug.x + dx * 85 * dt)); jug.andando = dx !== 0;
+      const j = jefe;
+      // la chica, quieta: Espacio, tocar o el botón TIRAR = tirar una bola de nieve
       j.frio = Math.max(0, j.frio - dt);
       if (pulsa && j.frio <= 0) {
         j.frio = 0.5;
@@ -386,7 +387,6 @@ window.JUEGOS['dia24-persecucion'] = {
       // baja de la chimenea de un salto y se rinde delante de ella
       estado = 'pillado'; reloj = 0; ladron.dir = -1; ladron.x = Math.min(jefe.xMax + 40, jug.x + 34); ladron.y = 150;
       jefe.bolas = [];
-      jug.andando = false;
       Sonido.efecto('completar'); decir('chica', '¡TE PILLÉ!', 1.6);
     }
 
@@ -439,15 +439,19 @@ window.JUEGOS['dia24-persecucion'] = {
         else if (o.tipo === 'antena') {                                    // antena de televisión
           r(ctx, '#8890a4', ox + 1, y - o.h, 1, o.h); r(ctx, '#8890a4', ox - 4, y - o.h + 3, 11, 1); r(ctx, '#8890a4', ox - 2, y - o.h + 8, 7, 1);
           r(ctx, '#8890a4', ox - 3, y - o.h + 13, 9, 1); r(ctx, C.nieve, ox - 4, y - o.h + 2, 11, 1);
-        } else if (o.tipo === 'guirnalda') {                               // dos postes y una guirnalda de luces baja
-          const ys = y - o.h;
-          r(ctx, '#5a3a20', ox, ys - 2, 2, o.h + 2); r(ctx, '#5a3a20', ox + o.w - 2, ys - 2, 2, o.h + 2);
-          if (o.tocada) { for (let k = 0; k < o.w; k += 2) r(ctx, '#2f6b2a', ox + k, y - 3 + (k % 4 ? 0 : 1), 2, 1); continue; }
-          for (let k = 2; k < o.w - 2; k++) {
-            const caida = Math.round(Math.sin((k / o.w) * Math.PI) * 3);
-            r(ctx, '#2f6b2a', ox + k, ys + caida, 1, 1);
-            if (k % 4 === 0) r(ctx, [C.rojoClaro, C.oroClaro, C.hielo2, '#7dff7a'][(k / 4 + Math.floor(tt * 4)) % 4], ox + k, ys + caida + 1, 2, 2);
+        } else if (o.tipo === 'cartel') {                                  // cartel luminoso sobre dos postes, con hueco debajo
+          const ys = y - o.h, y0 = ys - ALTO_CARTEL;
+          r(ctx, '#5a5a6a', ox + 3, y0, 2, y - y0); r(ctx, '#5a5a6a', ox + o.w - 5, y0, 2, y - y0);
+          r(ctx, C.tinta, ox - 1, y0 - 1, o.w + 2, ALTO_CARTEL + 2); r(ctx, o.tocada ? '#3a1a24' : '#6e1c34', ox, y0, o.w, ALTO_CARTEL);
+          r(ctx, C.nieve, ox - 1, y0 - 3, o.w + 2, 2);
+          for (let k = 0; k < o.w; k += 4) {                                // bombillas del borde
+            const on = !o.tocada && (k / 4 + Math.floor(tt * 4)) % 2;
+            r(ctx, on ? C.oroClaro : '#8a6a30', ox + k + 1, y0 + 1, 1, 1); r(ctx, on ? C.oroClaro : '#8a6a30', ox + o.w - 2 - k, y0 + ALTO_CARTEL - 2, 1, 1);
           }
+          const col = o.tocada ? '#7a6a50' : C.oroClaro;
+          texto(ctx, 'FELIZ', ox + o.w / 2, y0 + 4, col, { escala: 1, centro: true });
+          texto(ctx, 'NAVIDAD', ox + o.w / 2, y0 + 13, col, { escala: 1, centro: true });
+          r(ctx, '#2a2a34', ox + 5, ys, o.w - 10, 1);                       // sombra del borde de abajo
         }
       }
       if (t.toldo) {                                                       // toldo de rayas al borde del tejado
@@ -583,7 +587,6 @@ window.JUEGOS['dia24-persecucion'] = {
       }
       let modo = 'idle';
       if (estado === 'carrera') modo = jug.enSuelo ? (jug.parada > 0 || jug.hielo ? 'idle' : 'andar') : 'subir';
-      if (estado === 'jefe') modo = jug.andando ? 'andar' : 'idle';
       Sprites.personaje(ctx, x, y, 1, modo, estado === 'carrera' ? t * 1.6 : t);
       if (jug.hielo) { r(ctx, '#9aa4b8', x - 4, y - 1, 9, 1); r(ctx, C.blanco, x - 12, y - 1, 6, 1); }
     }

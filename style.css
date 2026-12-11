@@ -238,12 +238,12 @@ body.jugando #silencio { z-index: 7; right: 88px; }
 #tactil.lados .cruz { display: flex; flex: 1; justify-content: space-between; align-items: flex-end; }
 #tactil.lados .cruz .arriba, #tactil.lados .cruz .abajo, #tactil.lados .cruz .centro, #tactil.lados .grande { display: none; }
 #tactil.lados .cruz .tecla { width: 72px; height: 72px; font-size: 26px; }
-/* modo salto (día 24): ▲ abajo a la izquierda para saltar y ▼ en el centro para agacharse */
+/* modo salto (día 24): ▲ abajo a la izquierda para saltar y ▼ abajo a la derecha para agacharse */
 #tactil.salto .cruz { display: block; flex: 1; position: relative; height: 72px; }
 #tactil.salto .cruz .izquierda, #tactil.salto .cruz .derecha, #tactil.salto .cruz .centro, #tactil.salto .grande { display: none; }
 #tactil.salto .cruz .tecla { position: absolute; bottom: 0; width: 72px; height: 72px; font-size: 26px; }
 #tactil.salto .cruz .arriba { left: 0; }
-#tactil.salto .cruz .abajo { left: calc(50% - 36px); }
+#tactil.salto .cruz .abajo { right: 0; }
 /* joystick (día 19): un círculo que se arrastra con el pulgar */
 .joystick {
   position: relative;

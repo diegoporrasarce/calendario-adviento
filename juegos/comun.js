@@ -250,7 +250,8 @@ const Comun = (() => {
     ponerModo();
     const botonAccion = document.querySelector('#tactil .tecla[data-tecla="accion"]');
     const textoAbrir = botonAccion ? botonAccion.innerHTML : '';
-    if (botonAccion && cfg.boton) botonAccion.innerHTML = cfg.boton;
+    let textoBoton = cfg.boton || '';
+    if (botonAccion && textoBoton) botonAccion.innerHTML = textoBoton;
     const tactil = [...document.querySelectorAll('#tactil .tecla, #tactil .centro')];
     let flechasVisibles = null;
     function verFlechas(si) {
@@ -258,7 +259,7 @@ const Comun = (() => {
       flechasVisibles = si;
       for (const b of tactil) {
         const k = b.dataset.tecla;
-        const ver = k === 'accion' ? !!cfg.boton : k ? flechas.includes(k) : flechas.length > 0;
+        const ver = k === 'accion' ? !!textoBoton : k ? flechas.includes(k) : flechas.length > 0;
         b.style.visibility = si && ver ? '' : 'hidden';
       }
       if (joystick) joystick.style.visibility = si ? '' : 'hidden';
@@ -343,6 +344,14 @@ const Comun = (() => {
       fallo() { intentos++; if (intentos >= 3) mostrarSaltar(); },
       sacudir(seg) { temblor = Math.max(temblor, seg); },
       // cambia las flechas táctiles a mitad de partida (p. ej. el día 24: ▲▼ en los tejados y ◀ ▶ en el final)
+      // pone o quita (con '') el botón táctil de acción a mitad de partida (p. ej. el día 24: TIRAR en el final)
+      cambiarBoton(texto) {
+        texto = texto || '';
+        if (texto === textoBoton) return;
+        textoBoton = texto;
+        if (botonAccion) botonAccion.innerHTML = texto || textoAbrir;
+        const ver = flechasVisibles; flechasVisibles = null; verFlechas(!!ver);
+      },
       cambiarFlechas(lista, modo) {
         if (lista.join() === flechas.join() && (modo === 'salto') === modoSalto) return;
         flechas = lista; soloLados = sonLados(lista); modoSalto = modo === 'salto';
