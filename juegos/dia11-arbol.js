@@ -232,10 +232,15 @@ window.JUEGOS['dia11-arbol'] = {
 
     function disposicion(api) {
       const e = api.textoEscala, altoCaja = Comun.altoTexto(e) + 8;
-      const arriba = 6 + (altoCaja + 6) * (api.ancho - api.margenDerecho < 330 ? 2 : 1) + Comun.altoTexto(e + 1) + 12;
+      const filas = api.ancho - api.margenDerecho < 330 ? 2 : 1, bajoMarcadores = 6 + (altoCaja + 6) * filas;
+      const arriba = bajoMarcadores + Comun.altoTexto(e + 1) + 12;
       const K = Math.max(1, Math.min(3, Math.floor(Math.min(api.ancho / 322, (api.alto - arriba - 4) / 232))));
-      const x0 = Math.floor((api.ancho - 320 * K) / 2), y0 = arriba + Math.max(0, Math.floor((api.alto - arriba - 230 * K) / 2));
-      return { K, x0, y0, e, altoCaja, arriba };
+      const x0 = Math.floor((api.ancho - 320 * K) / 2);
+      let y0 = arriba + Math.max(0, Math.floor((api.alto - arriba - 230 * K) / 2)), avisoArriba = false;
+      // si no cabe (móvil), la escena sube para que la caja de adornos se vea entera (lo útil va de y = 16 a 214;
+      // la franja de pared de arriba puede quedar bajo los marcadores) y los avisos van justo debajo de ellos
+      if (y0 + 216 * K > api.alto) { y0 = Math.max(6, api.alto - 216 * K); avisoArriba = true; }
+      return { K, x0, y0, e, altoCaja, arriba, avisoArriba, bajoMarcadores };
     }
 
     function dibujar(ctx, api) {
@@ -277,9 +282,12 @@ window.JUEGOS['dia11-arbol'] = {
       }
 
       const e = d.e;
-      if (aviso) {
+      if (aviso && !d.avisoArriba) {
         const em = Comun.medir(aviso.texto, e + 1) <= api.ancho - 12 ? e + 1 : e;
         texto(ctx, aviso.texto, Math.floor(api.ancho / 2), d.arriba - Comun.altoTexto(em) - 6, aviso.color, { escala: em, centro: true, sombra: C.tinta });
+      } else if (aviso) {                                                    // móvil: sobre la pared, encima del árbol
+        const w = Comun.medir(aviso.texto, e), cx = Math.max(w / 2 + 4, Math.min(api.ancho - w / 2 - 4, d.x0 + 150 * d.K));
+        texto(ctx, aviso.texto, Math.round(cx), d.bajoMarcadores - 2, aviso.color, { escala: e, centro: true, sombra: C.tinta });
       }
       // marcadores: ronda, adornos colocados y tiempo
       let t1 = `RONDA ${ronda + 1}/${RONDAS.length}  ADORNOS ${aciertos()}/${huecosDelModelo()}`;
