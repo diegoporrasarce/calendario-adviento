@@ -1,7 +1,7 @@
 'use strict';
 /* Día 19 — Patinaje sobre hielo.
-   El estanque del parque se ha helado. La chica patina con inercia (las flechas, o mantener el dedo hacia donde
-   ir, la empujan; al soltar sigue deslizándose) y recoge estrellas que aparecen de una en una sobre el hielo.
+   El estanque del parque se ha helado. La chica patina con inercia (el joystick en el móvil, o las flechas, la
+   empujan; al soltar sigue deslizándose) y recoge estrellas que aparecen de una en una sobre el hielo.
    Otros patinadores dan vueltas (cada vez más): si choca con uno se cae un momento. El borde de nieve la hace
    rebotar. 12 estrellas antes de que se acabe el tiempo. Ocupa toda la pantalla. */
 window.JUEGOS = window.JUEGOS || {};
@@ -75,15 +75,17 @@ window.JUEGOS['dia19-patinaje'] = {
       jug.caida = Math.max(0, jug.caida - dt);
       jug.inmune = Math.max(0, jug.inmune - dt);
 
-      // empuje: flechas, o hacia el dedo mientras se mantiene pulsado
-      let ax = (e.derecha ? 1 : 0) - (e.izquierda ? 1 : 0), ay = (e.abajo ? 1 : 0) - (e.arriba ? 1 : 0);
-      if (!ax && !ay && e.puntero.abajo) {
+      // empuje: joystick (en el móvil; empuja más cuanto más se separa del centro), flechas, o hacia el dedo
+      let ax = (e.derecha ? 1 : 0) - (e.izquierda ? 1 : 0), ay = (e.abajo ? 1 : 0) - (e.arriba ? 1 : 0), fuerza = 1;
+      const joy = Math.hypot(e.joy.x, e.joy.y);
+      if (!ax && !ay && joy > 0.15) { ax = e.joy.x; ay = e.joy.y; fuerza = Math.min(1, (joy - 0.15) / 0.65); }
+      else if (!ax && !ay && e.puntero.abajo) {
         const dx = e.puntero.x - jug.x, dy = e.puntero.y - (jug.y - 10);           // hacia donde se toca (el cuerpo, no los pies)
         if (Math.hypot(dx, dy) > 8) { ax = dx; ay = dy; }
       }
       const n = Math.hypot(ax, ay);
       jug.empujando = n > 0 && jug.caida <= 0;
-      if (jug.empujando) { jug.vx += (ax / n) * EMPUJE * dt; jug.vy += (ay / n) * EMPUJE * dt; }
+      if (jug.empujando) { jug.vx += (ax / n) * EMPUJE * fuerza * dt; jug.vy += (ay / n) * EMPUJE * fuerza * dt; }
       const roce = Math.exp(-(jug.caida > 0 ? 3 : ROCE) * dt);                    // en el suelo frena enseguida
       jug.vx *= roce; jug.vy *= roce;
       const v = Math.hypot(jug.vx, jug.vy);
@@ -263,8 +265,8 @@ window.JUEGOS['dia19-patinaje'] = {
 
     return Comun.crearJuego(contenedor, alTerminar, {
       titulo: 'PATINAJE SOBRE HIELO',
-      flechas: ['arriba', 'izquierda', 'derecha', 'abajo'],
-      instruccion: `PATINA POR EL ESTANQUE Y RECOGE ${META} ESTRELLAS ANTES DE QUE SE ACABE EL TIEMPO. ¡EL HIELO RESBALA! FRENA A TIEMPO Y NO CHOQUES CON LOS DEMAS. MUEVETE CON LAS FLECHAS O MANTEN EL DEDO HACIA DONDE IR.`,
+      joystick: true,
+      instruccion: `PATINA POR EL ESTANQUE Y RECOGE ${META} ESTRELLAS ANTES DE QUE SE ACABE EL TIEMPO. ¡EL HIELO RESBALA! FRENA A TIEMPO Y NO CHOQUES CON LOS DEMAS. MUEVETE CON EL JOYSTICK (O CON LAS FLECHAS).`,
       pantallaCompleta: true,
       musica: 'patinaje',
       reiniciar, actualizar, dibujar

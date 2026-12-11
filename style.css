@@ -238,6 +238,32 @@ body.jugando #silencio { z-index: 7; right: 88px; }
 #tactil.lados .cruz { display: flex; flex: 1; justify-content: space-between; align-items: flex-end; }
 #tactil.lados .cruz .arriba, #tactil.lados .cruz .abajo, #tactil.lados .cruz .centro, #tactil.lados .grande { display: none; }
 #tactil.lados .cruz .tecla { width: 72px; height: 72px; font-size: 26px; }
+/* joystick (día 19): un círculo que se arrastra con el pulgar */
+.joystick {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  margin: 0 0 4px;
+  border-radius: 50%;
+  background: rgba(27, 34, 69, 0.75);
+  box-shadow: 0 0 0 4px #f2d36b, 0 0 0 7px #8a2c33;
+  pointer-events: auto;
+  touch-action: none;
+  opacity: 0.85;
+}
+.joystick.activa { opacity: 1; }
+.joystick .pomo {
+  position: absolute;
+  left: 38px;
+  top: 38px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #c8383f;
+  box-shadow: inset -6px -6px 0 0 #8a2c33, inset 5px 5px 0 0 #e0666c;
+  pointer-events: none;
+}
+#tactil .joystick + .cruz { display: none; }
 /* con los controles encima, los textos de abajo suben y el diálogo no queda tapado por la cruceta */
 @media (pointer: coarse), (max-width: 700px) {
   #pista { bottom: 172px; }

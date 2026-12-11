@@ -222,7 +222,7 @@ const Comun = (() => {
   }
 
   /* ---------- Marco del juego: fases, reintentos, "Saltar" y victoria ---------- */
-  // cfg: { titulo, instruccion, flechas (las de la cruceta táctil que usa, p. ej. ['izquierda', 'derecha']), boton (texto del botón táctil de acción, si hace falta), sinConseguido (sin el letrero al ganar), sinDerrota, pantallaCompleta, musica (pista de js/sonido.js), reiniciar(api), actualizar(dt, api), dibujar(ctx, api) }
+  // cfg: { titulo, instruccion, flechas (las de la cruceta táctil que usa, p. ej. ['izquierda', 'derecha']), boton (texto del botón táctil de acción, si hace falta), joystick (joystick táctil en vez de cruceta: entrada.joy), sinConseguido (sin el letrero al ganar), sinDerrota, pantallaCompleta, musica (pista de js/sonido.js), reiniciar(api), actualizar(dt, api), dibujar(ctx, api) }
   // api: { entrada, t, ancho, alto, textoEscala, margenDerecho, cruceta ({ derecha, arriba } o null), ganar(), perder(motivo), sacudir(segundos), aviso(texto, x, y, color) }
   //   ancho/alto: tamaño lógico del lienzo (320x240, o más si pantallaCompleta: llena toda la pantalla)
   //   textoEscala: 2 cuando el lienzo se ve pequeño (móvil), para que el texto se lea
@@ -252,6 +252,35 @@ const Comun = (() => {
         const ver = k === 'accion' ? !!cfg.boton : k ? flechas.includes(k) : flechas.length > 0;
         b.style.visibility = si && ver ? '' : 'hidden';
       }
+      if (joystick) joystick.style.visibility = si ? '' : 'hidden';
+    }
+
+    // cfg.joystick: joystick táctil abajo a la izquierda (en vez de cruceta). Deja en entrada.joy un vector
+    // { x, y } de -1 a 1: hacia dónde se empuja y cuánto (0 en el centro o sin tocar).
+    entrada.joy = { x: 0, y: 0 };
+    let joystick = null;
+    if (cfg.joystick && capaTactil) {
+      joystick = document.createElement('div');
+      joystick.className = 'joystick';
+      joystick.innerHTML = '<div class="pomo"></div>';
+      capaTactil.prepend(joystick);
+      const pomo = joystick.firstChild;
+      let dedo = null;
+      const mover = (ev) => {
+        const r = joystick.getBoundingClientRect(), radio = r.width / 2;
+        let x = (ev.clientX - r.left - radio) / radio, y = (ev.clientY - r.top - radio) / radio;
+        const m = Math.hypot(x, y);
+        if (m > 1) { x /= m; y /= m; }
+        entrada.joy.x = x; entrada.joy.y = y;
+        pomo.style.transform = `translate(${Math.round(x * radio * 0.6)}px, ${Math.round(y * radio * 0.6)}px)`;
+      };
+      const soltar = () => { dedo = null; entrada.joy.x = 0; entrada.joy.y = 0; pomo.style.transform = ''; joystick.classList.remove('activa'); };
+      joystick.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault(); dedo = ev.pointerId; joystick.setPointerCapture(ev.pointerId); joystick.classList.add('activa'); mover(ev);
+      });
+      joystick.addEventListener('pointermove', (ev) => { if (ev.pointerId === dedo) mover(ev); });
+      for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) joystick.addEventListener(t, (ev) => { if (ev.pointerId === dedo) soltar(); });
+      joystick.addEventListener('contextmenu', (ev) => ev.preventDefault());
     }
     verFlechas(false);
     let fase = 'titulo', tFase = 0, intentos = 0, tJugando = 0, temblor = 0, motivo = '', terminado = false;
@@ -274,7 +303,12 @@ const Comun = (() => {
       get margenDerecho() { return Math.ceil(132 / pantalla.escala); },
       // dónde está la cruceta táctil (abajo a la izquierda), en unidades del lienzo, o null si no se ve
       get cruceta() {
-        const cruz = document.querySelector('#tactil .cruz');
+        const cruz = joystick || document.querySelector('#tactil .cruz');
+        if (joystick) {
+          const rc = joystick.getBoundingClientRect(), rl = lienzo.getBoundingClientRect();
+          if (!rc.width || !rl.width) return null;
+          return { derecha: Math.ceil((rc.right - rl.left) / pantalla.escala), arriba: Math.floor((rc.top - rl.top) / pantalla.escala) };
+        }
         if (!flechas.length || !cruz || soloLados) return null;              // con las flechas a los lados no hay cruceta
         const rc = cruz.getBoundingClientRect(), rl = lienzo.getBoundingClientRect();
         if (!rc.width || !rl.width) return null;
@@ -379,6 +413,7 @@ const Comun = (() => {
       entrada.destruir();
       for (const b of tactil) b.style.visibility = '';   // el edificio vuelve a tener cruceta y ABRIR
       if (capaTactil) capaTactil.classList.remove('lados');
+      if (joystick) joystick.remove();
       if (botonAccion) botonAccion.innerHTML = textoAbrir;
       saltar.remove();
       quitarLienzo();
