@@ -3,13 +3,11 @@
    1) Escena: en el tejado del edificio aparece el Grinch, coge el saco de regalos y sale corriendo.
    2) Tejados (2 tramos, el segundo más rápido): la chica corre sola. Espacio / ↑ / tocar = saltar; ↓ = agacharse.
       Hay chimeneas y antenas (saltar), guirnaldas bajas (agacharse), placas de hielo (se patina más rápido),
-      toldos (rebotan muy alto para cruzar huecos grandes). El Grinch tira carbón que rueda (saltar) y bolas de nieve
-      a la altura de la cabeza (agacharse). Se le caen regalos del saco. Le estorban el muñeco de nieve (día 7)
+      toldos (rebotan muy alto para cruzar huecos grandes). Se le caen regalos del saco. Le estorban el muñeco de nieve (día 7)
       y el gato del vecino (día 8).
    3) Vuelo: el Grinch huye en un trineo-cohete y Papá Noel le presta su trineo a la chica (↑ ↓ o el dedo):
-      columnas de humo, nubarrones y bolas de nieve.
-   4) Final en el tejado de su edificio, con la estrella (día 23): el Grinch salta de chimenea en chimenea tirando
-      carbón; la chica se mueve con ← → y le tira bolas de nieve (Espacio / tocar). A los 3 aciertos se rinde,
+      columnas de humo y nubarrones.
+   4) Final en el tejado de su edificio, con la estrella (día 23): el Grinch salta de chimenea en chimenea; la chica se mueve con ← → y le tira bolas de nieve (Espacio / tocar). A los 3 aciertos se rinde,
       se quita la máscara… y era el autor del calendario. Diálogo con su retrato (dias.json: "dialogoFinal", "autor").
    Todo el rato hay una barra de distancia: cada fallo le aleja y cada regalo o ayuda le acerca. Si se escapa,
    se pierde y se repite desde el principio del tramo en el que se iba. */
@@ -98,14 +96,14 @@ window.JUEGOS['dia24-persecucion'] = {
     })();
 
     let control = -1;                       // punto de control alcanzado: -1 intro, 0 tramo 1, 1 tramo 2, 2 vuelo, 3 final
-    let estado, reloj, jug, ladron, regalos, cogidos, camara, cartel, saco, linea, letras, nieve, parpadeo, dist, tiros, sucesosVivos;
+    let estado, reloj, jug, ladron, regalos, cogidos, camara, cartel, saco, linea, letras, nieve, parpadeo, dist, sucesosVivos;
     let vuelo, regVuelo, jefe, avisos, apiActual;
 
     function reiniciar(api) {
       apiActual = api;
-      reloj = 0; cogidos = 0; cartel = null; linea = 0; letras = 0; parpadeo = 0; dist = D.inicio; tiros = []; avisos = new Set();
+      reloj = 0; cogidos = 0; cartel = null; linea = 0; letras = 0; parpadeo = 0; dist = D.inicio; avisos = new Set();
       jug = { x: 70, y: 150, vy: 0, enSuelo: true, aire: 0, buffer: 0, parada: 0, inv: 0, agachada: false, hielo: false };
-      ladron = { x: 330, y: 230, visible: false, saco: false, dir: -1, mascara: 1, manos: 0, tropiezo: 0, proxTiro: 2.5 };
+      ladron = { x: 330, y: 230, visible: false, saco: false, dir: -1, mascara: 1, manos: 0, tropiezo: 0 };
       saco = { x: 250, y: 150, visible: true };
       regalos = regalosMapa.map((r) => ({ ...r, cogido: false, caido: 0 }));
       regVuelo = regalosVuelo.map((r) => ({ ...r, cogido: false }));
@@ -259,36 +257,11 @@ window.JUEGOS['dia24-persecucion'] = {
           s.dicho = true; decir('chica', s.tipo === 'gato' ? '¡BIEN HECHO, MICHI!' : '¡GRACIAS, MUÑECO DEL DÍA 7!', 1.6);
         }
       }
-      // el Grinch tira cosas hacia atrás: carbón que rueda por el tejado y bolas de nieve a la altura de la cabeza
-      ladron.proxTiro -= dt;
-      const cerca = ladron.x - jug.x < (apiActual ? apiActual.ancho : 320) * 0.7;
-      if (ladron.proxTiro <= 0 && cerca && ladron.tropiezo <= 0 && tejadoEn(ladron.x) && ladron.x < DESPEGUE - 30) {
-        const tramo = tramoEn(jug.x);
-        ladron.proxTiro = tramo === 0 ? entre(2.4, 3.4) : entre(1.7, 2.6);
-        const bola = azar() < (tramo === 0 ? 0.35 : 0.5);
-        tiros.push(bola ? { tipo: 'bola', x: ladron.x - 6, y: ladron.y - 16, vx: -95, vy: 0 } : { tipo: 'carbon', x: ladron.x - 6, y: ladron.y, vx: -70, vy: 0, rueda: true });
-        Sonido.efecto('carta');
-        if (bola) avisarUnaVez('bola', 'chica', '¡AGÁCHATE CON ↓!', 1.4); else avisarUnaVez('carbon', 'chica', '¡CARBÓN! ¡SALTA!', 1.2);
-      }
-      for (let i = tiros.length - 1; i >= 0; i--) {
-        const p = tiros[i];
-        p.x += p.vx * dt;
-        if (p.tipo === 'bola') { const q = tejadoEn(p.x); if (q) p.y = q.y - 16; }
-        if (p.tipo === 'carbon') {
-          const q = tejadoEn(p.x);
-          if (p.rueda && q && Math.abs(p.y - q.y) < 4) p.y = q.y;
-          else { p.rueda = false; p.vy += G * dt; p.y += p.vy * dt; }
-        }
-        const arriba = jug.y - (jug.agachada ? 11 : 22);
-        const toca = Math.abs(p.x - jug.x) < 6 && (p.tipo === 'bola' ? p.y >= arriba - 2 && p.y <= jug.y : p.y - 6 <= jug.y && p.y >= arriba);
-        if (toca) { tiros.splice(i, 1); golpe(api, D.golpe, p.tipo === 'bola' ? '¡PLAF!' : '¡AY!'); continue; }
-        if (p.y > 280 || p.x < jug.x - 200) tiros.splice(i, 1);
-      }
       // aviso de tramo nuevo
       const nuevo = tramoEn(jug.x);
       if (nuevo === 1 && control < 1) { control = 1; Sonido.efecto('empezar'); decir('fase', 'TEJADOS 2: ¡MÁS RÁPIDO!', 1.6); }
       // al final de los tejados, el Grinch se sube a su trineo-cohete
-      if (jug.x >= DESPEGUE - 70) { estado = 'despegue'; reloj = 0; tiros = []; ladron.x = DESPEGUE; ladron.y = FINAL.y; jug.agachada = false; Sonido.efecto('abrir'); decir('ladron', '¡HASTA NUNCA, CHIQUILLA!', 1.8); }
+      if (jug.x >= DESPEGUE - 70) { estado = 'despegue'; reloj = 0; ladron.x = DESPEGUE; ladron.y = FINAL.y; jug.agachada = false; Sonido.efecto('abrir'); decir('ladron', '¡HASTA NUNCA, CHIQUILLA!', 1.8); }
     }
 
     // el ladrón salta los huecos en arco
@@ -315,9 +288,9 @@ window.JUEGOS['dia24-persecucion'] = {
     }
 
     function empezarVuelo() {
-      estado = 'vuelo'; reloj = 0; tiros = []; trineoNoel = null;
+      estado = 'vuelo'; reloj = 0; trineoNoel = null;
       vuelo = { x: 0, y: 90, vy: 0 }; dist = Math.min(dist, 0.55);
-      ladron.visible = true; ladron.saco = true; ladron.dir = 1; ladron.proxTiro = 2.2;
+      ladron.visible = true; ladron.saco = true; ladron.dir = 1;
       decir('fase', 'EN TRINEO: ↑ ↓ O EL DEDO', 1.8);
     }
 
@@ -338,25 +311,11 @@ window.JUEGOS['dia24-persecucion'] = {
         if (dentro && jug.inv <= 0) { o.tocado = true; acercar(D.golpe); jug.inv = 1.1; Sonido.efecto('golpe'); api.sacudir(0.25); decir('chica', o.tipo === 'humo' ? '¡COF, COF!' : '¡QUÉ NUBARRÓN!', 0.9); }
       }
       for (const r of regVuelo) if (!r.cogido && r.x > caja.x0 - 4 && r.x < caja.x1 + 4 && r.y > caja.y0 - 4 && r.y < caja.y1 + 4) { r.cogido = true; cogidos++; acercar(D.regalo); Sonido.efecto('coger'); }
-      // el Grinch, delante, sube y baja; tira bolas de nieve hacia atrás
+      // el Grinch, delante, sube y baja
       ladron.x = vuelo.x + 100 + dist * 150;
       ladron.y = 70 + Math.sin(reloj * 1.3) * 45;
-      ladron.proxTiro -= dt;
-      if (ladron.proxTiro <= 0 && vuelo.x < LARGO_VUELO - 250) {
-        ladron.proxTiro = entre(1.5, 2.3);
-        tiros.push({ tipo: 'bola', x: ladron.x - 10, y: ladron.y - 8, vx: -60, vy: (vuelo.y - 4 - (ladron.y - 8)) * 0.35 });
-        Sonido.efecto('carta');
-      }
-      for (let i = tiros.length - 1; i >= 0; i--) {
-        const p = tiros[i];
-        p.x += p.vx * dt; p.y += p.vy * dt;
-        if (jug.inv <= 0 && p.x > caja.x0 && p.x < caja.x1 && p.y > caja.y0 && p.y < caja.y1) {
-          tiros.splice(i, 1); acercar(D.golpe); jug.inv = 1.1; Sonido.efecto('golpe'); api.sacudir(0.2); decir('chica', '¡PLAF!', 0.8); continue;
-        }
-        if (p.x < vuelo.x - 150) tiros.splice(i, 1);
-      }
       acercar(D.limpia * dt);
-      if (vuelo.x >= LARGO_VUELO) { estado = 'aterriza'; reloj = 0; tiros = []; decir('fase', '¡HA VUELTO A TU TEJADO!', 1.8); }
+      if (vuelo.x >= LARGO_VUELO) { estado = 'aterriza'; reloj = 0; decir('fase', '¡HA VUELTO A TU TEJADO!', 1.8); }
     }
 
     function aterrizar(dt) {
@@ -368,11 +327,11 @@ window.JUEGOS['dia24-persecucion'] = {
     /* ---------- Final en el tejado de su edificio ---------- */
     function empezarJefe() {
       const W = disposicion(apiActual).W;
-      estado = 'jefe'; reloj = 0; tiros = []; vuelo = null; dist = Math.min(dist, 0.55);
+      estado = 'jefe'; reloj = 0; vuelo = null; dist = Math.min(dist, 0.55);
       CASA.x1 = Math.max(INICIO, W + 40);
       const xs = [0.58, 0.73, 0.88].map((k) => Math.round(W * k)), hs = [24, 36, 28];
       jefe = { chimeneas: xs.map((x, i) => ({ x, h: hs[i] })), en: 1, de: 1, estado: 'quieto', t: 0, dura: 1.6, aciertos: 0,
-               bolas: [], carbon: [], tirado: false, frio: 0, xMax: Math.round(W * 0.46) };
+               bolas: [], frio: 0, xMax: Math.round(W * 0.46) };
       jug.x = Math.round(W * 0.2); jug.y = 150; jug.vy = 0; jug.enSuelo = true; jug.parada = 0; jug.agachada = false;
       ladron.visible = true; ladron.saco = true; ladron.dir = -1; ladron.tropiezo = 0;
       saco.visible = false; camara = 0;
@@ -395,17 +354,11 @@ window.JUEGOS['dia24-persecucion'] = {
       // el Grinch: quieto en una chimenea, avisa (tiembla) y salta a otra; si le dan, se queda aturdido
       j.t += dt;
       if (j.estado === 'quieto') {
-        if (!j.tirado && j.t > j.dura * 0.4) {                             // tira carbón hacia donde está ella
-          j.tirado = true;
-          const c = cimaJefe(j.en);
-          j.carbon.push({ x0: c.x - 4, y0: c.y - 16, x1: jug.x, y1: 150, t: 0, dura: 1.05 });
-          Sonido.efecto('carta');
-        }
         if (j.t > j.dura) { j.estado = 'avisa'; j.t = 0; }
       } else if (j.estado === 'avisa') {
         if (j.t > 0.4) { j.estado = 'salta'; j.t = 0; j.de = j.en; do j.en = Math.floor(Math.random() * 3); while (j.en === j.de); }
       } else if (j.estado === 'salta') {
-        if (j.t > 0.45) { j.estado = 'quieto'; j.t = 0; j.tirado = false; j.dura = entre(1.2, 1.9) - j.aciertos * 0.15; }
+        if (j.t > 0.45) { j.estado = 'quieto'; j.t = 0; j.dura = entre(1.2, 1.9) - j.aciertos * 0.15; }
       } else if (j.estado === 'aturdido') {
         if (j.t > 1.0) { j.estado = 'avisa'; j.t = 0; }
       }
@@ -423,22 +376,13 @@ window.JUEGOS['dia24-persecucion'] = {
           if (j.aciertos >= ACIERTOS) { rendirse(); return; }
         } else { j.fallos = (j.fallos || 0) + 1; if (j.fallos === 1) decir('chica', '¡ESPERA A QUE SE QUEDE QUIETO!', 1.4); }
       }
-      // carbón del Grinch: cae donde estaba ella; si sigue ahí, le da
-      for (let i = j.carbon.length - 1; i >= 0; i--) {
-        const c = j.carbon[i];
-        c.t += dt;
-        if (c.t < c.dura) continue;
-        j.carbon.splice(i, 1);
-        if (Math.abs(c.x1 - jug.x) < 9 && jug.inv <= 0) { acercar(D.golpe + 0.02); jug.inv = 1.0; Sonido.efecto('golpe'); api.sacudir(0.25); decir('chica', '¡AY!', 0.8); }
-        else avisarUnaVez('esquiva', 'chica', '¡MUÉVETE CON ← → PARA ESQUIVAR!', 1.4);
-      }
       acercar(D.jefe * dt);
     }
 
     function rendirse() {
       // baja de la chimenea de un salto y se rinde delante de ella
       estado = 'pillado'; reloj = 0; ladron.dir = -1; ladron.x = Math.min(jefe.xMax + 40, jug.x + 34); ladron.y = 150;
-      jefe.bolas = []; jefe.carbon = [];
+      jefe.bolas = [];
       jug.andando = false;
       Sonido.efecto('completar'); decir('chica', '¡TE PILLÉ!', 1.6);
     }
@@ -699,7 +643,6 @@ window.JUEGOS['dia24-persecucion'] = {
           Sprites.regalo(ctx, Math.round(gx) - 4, Math.round(y) - 4, 8, 7, (g.x | 0) % 3 ? C.rojo : C.verde, C.oro);
         }
         // proyectiles del Grinch
-        for (const p of tiros) dibujarTiro(ctx, p.tipo, p.x - cam, p.y + d.oy, t);
         if (estado === 'jefe' || (jefe && estado !== 'intro')) dibujarJefe(ctx, d, t);
         if (saco.visible) sacoRegalos(ctx, saco.x - cam, saco.y + d.oy);
         if (trineoNoel) chicaEnTrineo(ctx, trineoNoel.x - cam, trineoNoel.y + d.oy, t, reloj <= 3.0);
@@ -782,7 +725,6 @@ window.JUEGOS['dia24-persecucion'] = {
         }
       }
       for (const g of regVuelo) if (!g.cogido) Sprites.regalo(ctx, Math.round(g.x - cam) - 4, Math.round(g.y + d.oy + Math.sin(t * 3 + g.x) * 2) - 4, 8, 7, (g.x | 0) % 3 ? C.rojo : C.verde, C.oro);
-      for (const p of tiros) dibujarTiro(ctx, 'bola', p.x - cam, p.y + d.oy, t);
       if (ladron.visible) trineoCohete(ctx, ladron.x - cam, ladron.y + d.oy, t);
       if (!(jug.inv > 0 && Math.floor(t * 10) % 2)) chicaEnTrineo(ctx, vuelo.x - cam, vuelo.y + d.oy, t);
     }
@@ -800,15 +742,10 @@ window.JUEGOS['dia24-persecucion'] = {
       } else { const c = cimaJefe(j.en); gx = c.x + (j.estado === 'avisa' ? (Math.floor(t * 30) % 2 ? 1 : -1) : 0); gy = c.y; }
       ladronSprite(ctx, gx, gy + d.oy, -1, j.estado === 'salta' ? 'correr' : 'quieto', t, true, 1, 0);
       if (j.estado === 'aturdido') for (let k = 0; k < 3; k++) r(ctx, C.oroClaro, gx - 1 + Math.round(Math.cos(t * 8 + k * 2.1) * 8), gy + d.oy - 30 + Math.round(Math.sin(t * 8 + k * 2.1) * 3), 2, 2);
-      // bolas de ella y carbón de él (en arco), con la marca de dónde va a caer el carbón
+      // bolas de nieve de ella, en arco
       for (const b of j.bolas) {
         const k = b.t / b.dura, x = b.x0 + (b.x1 - b.x0) * k, y = b.y0 + (b.y1 - b.y0) * k - Math.sin(k * Math.PI) * 26;
         dibujarTiro(ctx, 'bola', x, y + d.oy, t);
-      }
-      for (const c of j.carbon) {
-        const k = c.t / c.dura, x = c.x0 + (c.x1 - c.x0) * k, y = c.y0 + (c.y1 - c.y0) * k - Math.sin(k * Math.PI) * 34;
-        if (Math.floor(t * 8) % 2) { r(ctx, C.rojoClaro, c.x1 - 4, 150 + d.oy - 1, 9, 1); r(ctx, C.rojoClaro, c.x1, 150 + d.oy - 3, 1, 5); }
-        dibujarTiro(ctx, 'carbon', x, y + d.oy + 3, t);
       }
     }
 
@@ -845,9 +782,8 @@ window.JUEGOS['dia24-persecucion'] = {
         return { estado, control, dist, x: jug.x, y: jug.y, enSuelo: jug.enSuelo, agachada: jug.agachada, tramo: tramoEn(jug.x), regalos: cogidos,
           ladronX: ladron.x, finTejado: t ? t.x1 : null, tejadoY: t ? t.y : null, toldo: t && t.toldo ? t.toldo : null, siguiente: sig ? { x0: sig.x0, y: sig.y } : null,
           obst, vel: TRAMOS[tramoEn(jug.x)].vel * (jug.hielo ? 1.35 : 1), linea, parada: jug.parada,
-          tiros: tiros.map((p) => ({ tipo: p.tipo, x: p.x, y: p.y, vx: p.vx, vy: p.vy })),
           vuelo: vuelo && { x: vuelo.x, y: vuelo.y, obst: obstVuelo.filter((o) => o.x + o.w > vuelo.x - 10 && o.x < vuelo.x + 200).map((o) => ({ ...o })) },
-          jefe: jefe && { en: jefe.en, estado: jefe.estado, t: jefe.t, aciertos: jefe.aciertos, carbon: jefe.carbon.map((c) => ({ x: c.x1, t: c.t, dura: c.dura })), frio: jefe.frio } };
+          jefe: jefe && { en: jefe.en, estado: jefe.estado, t: jefe.t, aciertos: jefe.aciertos, frio: jefe.frio } };
       };
       window.persecucionDebug.ir = (n) => { control = n; reiniciar(apiActual); };
     }
