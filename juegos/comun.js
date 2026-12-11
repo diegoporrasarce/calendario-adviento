@@ -222,7 +222,7 @@ const Comun = (() => {
   }
 
   /* ---------- Marco del juego: fases, reintentos, "Saltar" y victoria ---------- */
-  // cfg: { titulo, instruccion, flechas (las de la cruceta táctil que usa, p. ej. ['izquierda', 'derecha']), sinDerrota, pantallaCompleta, musica (pista de js/sonido.js), reiniciar(api), actualizar(dt, api), dibujar(ctx, api) }
+  // cfg: { titulo, instruccion, flechas (las de la cruceta táctil que usa, p. ej. ['izquierda', 'derecha']), boton (texto del botón táctil de acción, si hace falta), sinConseguido (sin el letrero al ganar), sinDerrota, pantallaCompleta, musica (pista de js/sonido.js), reiniciar(api), actualizar(dt, api), dibujar(ctx, api) }
   // api: { entrada, t, ancho, alto, textoEscala, margenDerecho, cruceta ({ derecha, arriba } o null), ganar(), perder(motivo), sacudir(segundos), aviso(texto, x, y, color) }
   //   ancho/alto: tamaño lógico del lienzo (320x240, o más si pantallaCompleta: llena toda la pantalla)
   //   textoEscala: 2 cuando el lienzo se ve pequeño (móvil), para que el texto se lea
@@ -234,6 +234,14 @@ const Comun = (() => {
     // y de la cruceta solo se ven las flechas que el juego usa (cfg.flechas; sin flechas, no hay cruceta)
     const flechas = cfg.flechas || [];
     // (en las pantallas de título, de "¡oh, no!" y de victoria no hay cruceta: basta con tocar, y así no tapa el texto)
+    // Con solo ← y →, cada flecha va a un lado de la pantalla. cfg.boton: texto del botón de acción, si el juego lo
+    // necesita (p. ej. el día 22, que se mantiene pulsado); se ve donde el ABRIR del edificio.
+    const capaTactil = document.getElementById('tactil');
+    const soloLados = flechas.length === 2 && flechas.includes('izquierda') && flechas.includes('derecha');
+    if (capaTactil) capaTactil.classList.toggle('lados', soloLados);
+    const botonAccion = document.querySelector('#tactil .tecla[data-tecla="accion"]');
+    const textoAbrir = botonAccion ? botonAccion.innerHTML : '';
+    if (botonAccion && cfg.boton) botonAccion.innerHTML = cfg.boton;
     const tactil = [...document.querySelectorAll('#tactil .tecla, #tactil .centro')];
     let flechasVisibles = null;
     function verFlechas(si) {
@@ -241,7 +249,8 @@ const Comun = (() => {
       flechasVisibles = si;
       for (const b of tactil) {
         const k = b.dataset.tecla;
-        b.style.visibility = si && k !== 'accion' && (k ? flechas.includes(k) : flechas.length) ? '' : 'hidden';
+        const ver = k === 'accion' ? !!cfg.boton : k ? flechas.includes(k) : flechas.length > 0;
+        b.style.visibility = si && ver ? '' : 'hidden';
       }
     }
     verFlechas(false);
@@ -266,7 +275,7 @@ const Comun = (() => {
       // dónde está la cruceta táctil (abajo a la izquierda), en unidades del lienzo, o null si no se ve
       get cruceta() {
         const cruz = document.querySelector('#tactil .cruz');
-        if (!flechas.length || !cruz) return null;
+        if (!flechas.length || !cruz || soloLados) return null;              // con las flechas a los lados no hay cruceta
         const rc = cruz.getBoundingClientRect(), rl = lienzo.getBoundingClientRect();
         if (!rc.width || !rl.width) return null;
         return { derecha: Math.ceil((rc.right - rl.left) / pantalla.escala), arriba: Math.floor((rc.top - rl.top) / pantalla.escala) };
@@ -356,7 +365,7 @@ const Comun = (() => {
           ctx.fillRect(Math.round(c.x + Math.sin(api.t * 4 + c.f) * 3), Math.round(c.y), 2, Math.floor(api.t * 8 + c.f) % 2 ? 2 : 1);
         }
         const rebote = Math.round(Math.abs(Math.sin(api.t * 5)) * -4);
-        texto(ctx, '¡CONSEGUIDO!', Math.floor(api.ancho / 2), Math.floor(api.alto / 2) - 20 + rebote, PALETA.oroClaro, { escala: 3, centro: true, sombra: PALETA.tinta });
+        if (!cfg.sinConseguido) texto(ctx, '¡CONSEGUIDO!', Math.floor(api.ancho / 2), Math.floor(api.alto / 2) - 20 + rebote, PALETA.oroClaro, { escala: 3, centro: true, sombra: PALETA.tinta });
       }
       reloj = requestAnimationFrame(bucle);
     }
@@ -369,6 +378,8 @@ const Comun = (() => {
       Sonido.musica('edificio');
       entrada.destruir();
       for (const b of tactil) b.style.visibility = '';   // el edificio vuelve a tener cruceta y ABRIR
+      if (capaTactil) capaTactil.classList.remove('lados');
+      if (botonAccion) botonAccion.innerHTML = textoAbrir;
       saltar.remove();
       quitarLienzo();
     };

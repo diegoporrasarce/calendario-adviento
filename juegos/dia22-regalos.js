@@ -156,7 +156,8 @@ window.JUEGOS['dia22-regalos'] = {
 
     return Comun.crearJuego(contenedor, alTerminar, {
       titulo: 'REPARTE LOS REGALOS',
-      instruccion: 'MANTEN PULSADO (ESPACIO O EL DEDO) PARA COGER FUERZA Y SUELTA PARA LANZAR EL REGALO A LA CHIMENEA MARCADA. METE 5 REGALOS (TIENES TODOS LOS QUE QUIERAS).',
+      instruccion: 'MANTEN PULSADO EL BOTON (O ESPACIO, O EL DEDO EN LA PANTALLA) PARA COGER FUERZA Y SUELTALO PARA LANZAR EL REGALO A LA CHIMENEA MARCADA. METE 5 REGALOS (TIENES TODOS LOS QUE QUIERAS).',
+      boton: 'MANTÉN<small>Y SUELTA</small>',
       sinDerrota: true,
       pantallaCompleta: true,
       musica: 'reparto',

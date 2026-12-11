@@ -358,6 +358,7 @@ window.JUEGOS['dia23-estrella'] = {
 
     return Comun.crearJuego(contenedor, alTerminar, {
       titulo: 'LA ESTRELLA DEL TEJADO',
+      sinConseguido: true,
       flechas: ['arriba', 'izquierda', 'derecha', 'abajo'],
       instruccion: 'SUBE POR LAS ESCALERAS DEL EDIFICIO HASTA EL TEJADO Y COLOCA LA ESTRELLA. LOS VECINOS TE SALUDARÁN AL PASAR... ¿O NO SON SOLO VECINOS? ← → PARA ANDAR, ↑ PARA SEGUIR SUBIENDO.',
       sinDerrota: true,
