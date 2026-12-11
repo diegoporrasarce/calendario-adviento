@@ -232,12 +232,13 @@ const Comun = (() => {
     const entrada = crearEntrada(lienzo);
     // Controles táctiles: en los minijuegos no hay botón ABRIR (tocar la pantalla ya es la acción)
     // y de la cruceta solo se ven las flechas que el juego usa (cfg.flechas; sin flechas, no hay cruceta)
-    const flechas = cfg.flechas || [];
+    let flechas = cfg.flechas || [];
     // (en las pantallas de título, de "¡oh, no!" y de victoria no hay cruceta: basta con tocar, y así no tapa el texto)
     // Con solo ← y →, cada flecha va a un lado de la pantalla. cfg.boton: texto del botón de acción, si el juego lo
     // necesita (p. ej. el día 22, que se mantiene pulsado); se ve donde el ABRIR del edificio.
     const capaTactil = document.getElementById('tactil');
-    const soloLados = flechas.length === 2 && flechas.includes('izquierda') && flechas.includes('derecha');
+    const sonLados = (l) => l.length === 2 && l.includes('izquierda') && l.includes('derecha');
+    let soloLados = sonLados(flechas);
     if (capaTactil) capaTactil.classList.toggle('lados', soloLados);
     const botonAccion = document.querySelector('#tactil .tecla[data-tecla="accion"]');
     const textoAbrir = botonAccion ? botonAccion.innerHTML : '';
@@ -333,6 +334,13 @@ const Comun = (() => {
       // fallo sin pantalla de derrota (el juego sigue): cuenta para que "Saltar" aparezca al tercero
       fallo() { intentos++; if (intentos >= 3) mostrarSaltar(); },
       sacudir(seg) { temblor = Math.max(temblor, seg); },
+      // cambia las flechas táctiles a mitad de partida (p. ej. el día 24: ▲▼ en los tejados y ◀ ▶ en el final)
+      cambiarFlechas(lista) {
+        if (lista.join() === flechas.join()) return;
+        flechas = lista; soloLados = sonLados(lista);
+        if (capaTactil) capaTactil.classList.toggle('lados', soloLados);
+        const ver = flechasVisibles; flechasVisibles = null; verFlechas(!!ver);
+      },
       // texto flotante que sube y desaparece (por ejemplo "+1")
       aviso(texto, x, y, color) { avisos.push({ texto, x, y, color: color || PALETA.nieve, vida: 0.8 }); }
     };
