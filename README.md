@@ -1,54 +1,56 @@
-# Calendario de adviento pixel art
+# Pixel-art advent calendar
 
-Juego web en HTML/CSS/JS puro (sin frameworks ni build). Un edificio de 6 plantas con 24 puertas: el día 1 está abajo a la izquierda y el 24 arriba a la derecha.
+**English** · [Español](README.es.md) · **[▶ Play now](https://diegoporrasarce.github.io/calendario-adviento/)**
 
-## Controles
-- **← / →**: andar.
-- **↑ / ↓** junto a la escalera (lateral derecho): subir y bajar de planta.
-- **Espacio / Enter** delante de una puerta: abrirla.
-- En móvil aparecen botones táctiles.
+<p align="center">
+  <img src="docs/screenshots/edificio.png" width="420" alt="The building">
+  <img src="docs/screenshots/minijuego.png" width="420" alt="Day 1 mini-game">
+</p>
 
-Una puerta solo se abre si su número ≤ el día actual de diciembre (en noviembre, ninguna). Desde el 25 de diciembre y hasta octubre quedan todas accesibles. El progreso se guarda en `localStorage`.
+A web game made as a Christmas present (in Spanish): a six-floor pixel-art building with 24 doors. You walk around,
+climb the stairs and open one door per day of December. **Behind each door there is a different mini-game**, and
+together they tell a story that ends with a chase across the rooftops on the 24th.
 
-## Probarlo en local
-`dias.json` se carga con `fetch`, y los navegadores lo bloquean con `file://`. Sirve la carpeta con cualquier servidor estático:
+## Highlights
+
+- **24 hand-made mini-games** (puzzles, platforming, memory, a word search, a sleigh ride…), each one loaded only
+  when its door is opened.
+- **Shared mini-game engine** (`juegos/comun.js`): a scaled 320×240 canvas, unified input (keyboard, touch,
+  on-screen D-pad or joystick), title/defeat/win screens, retries, a "skip" button and a pixel font.
+- **All sound generated in code** with the Web Audio API: background music, a different public-domain or original
+  carol for each mini-game, sound effects and character voices. No audio files.
+- **Plays on desktop and mobile** (touch controls, landscape mode, fullscreen).
+- Doors unlock by date and progress is saved in `localStorage`; a debug mode lets you simulate any day.
+- **Vanilla HTML, CSS and JavaScript**: no framework, no build step, deployed on GitHub Pages.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| ← / → | Walk |
+| ↑ / ↓ (at the staircase) | Go up or down a floor |
+| Space / Enter | Open a door |
+| Esc | Close / exit fullscreen |
+
+On mobile, touch buttons appear on screen.
+
+## Running locally
+
+`dias.json` is loaded with `fetch`, which browsers block on `file://`, so serve the folder with any static server:
+
+```bash
+python -m http.server 8000
+```
+
+Then open <http://localhost:8000/>. Add `?debug=1&dia=N` to simulate a date (for example `?debug=1&dia=12`) and
+`&abrir=N` to open that door straight away.
+
+## Project structure
 
 ```
-py -m http.server 8000
+index.html        Page and canvas
+js/               Building, sprites, sound (Web Audio) and main loop
+juegos/           One file per mini-game + the shared engine (comun.js)
+dias.json         Content of each day
+MINIJUEGOS.md     Story and design of every mini-game (Spanish)
 ```
-y abre <http://localhost:8000/>.
-
-### Simular la fecha
-Añade `?debug=1&dia=N` a la URL, por ejemplo `http://localhost:8000/?debug=1&dia=12` (con `dia=0` simulas antes de diciembre). En modo debug el progreso se guarda aparte. Con `&abrir=N` se abre esa puerta nada más cargar, para probar su contenido.
-
-## Contenido (`dias.json`)
-Cada día tiene `dia`, `tipo`, `titulo` y según el tipo:
-
-| tipo | campos |
-|------|--------|
-| `mensaje` | `texto` |
-| `dialogo` | `personaje` (nombre), `retrato` (clave en `RETRATOS` de `js/sprites.js`), `lineas` (lista de frases que se pasan con Espacio) |
-| `foto` | `imagen` (ruta en `fotos/`), `texto`, `alt` opcional |
-| `minijuego` | `juego` (nombre del archivo en `juegos/`), `texto`, `recompensa` opcional |
-
-## Añadir un minijuego
-Crea `juegos/<nombre>.js` y regístralo (ver `juegos/ejemplo.js`):
-
-```js
-window.JUEGOS = window.JUEGOS || {};
-window.JUEGOS.<nombre> = {
-  iniciarJuego(contenedor, alTerminar) {
-    // dibuja en `contenedor`; llama a alTerminar() al ganar
-    return () => { /* limpieza opcional */ };
-  }
-};
-```
-Se carga solo al entrar en esa puerta.
-
-## Publicar en GitHub Pages
-1. Sube el proyecto a un repositorio de GitHub (`index.html` en la raíz del repo).
-2. En el repo: **Settings → Pages**.
-3. En *Build and deployment* elige **Deploy from a branch**, rama `main` (o la que uses), carpeta `/ (root)`, y guarda.
-4. Tras un minuto estará en `https://<usuario>.github.io/<repositorio>/`.
-
-El archivo `.nojekyll` evita que GitHub procese el sitio con Jekyll.
